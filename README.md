@@ -70,14 +70,21 @@ installation, and device validation.
 ## Repository layout
 
 ```text
-android-mnn/   Android product
-training/      Dataset generation, validation, fine-tuning, and export
-scripts/       ONNX export, diagnostics, and device report capture
-src/           Arctic ONNX parity implementation
-tests/         Python tests and retrieval fixtures
-reports/       Historical device and host-side evidence
-local/         Ignored MNN sources and model files
-data/          Ignored source documents and generated indexes
+edge-tutor/
+├── android-mnn/             # Android product and on-device runtime
+├── training/                # Dataset generation, training, evaluation, and export
+│   ├── generation/          # Author and critic prompts
+│   └── socratic_data/       # Versioned training, validation, and test data
+├── scripts/                 # ONNX export, diagnostics, and device capture tools
+├── src/                     # Arctic ONNX parity implementation
+├── tests/                   # Python tests and retrieval fixtures
+├── reports/                 # Historical device and host-side evidence
+├── local/                   # Ignored MNN sources and model files
+├── data/                    # Ignored source documents and generated indexes
+├── pyproject.toml           # Python project and dependency configuration
+├── uv.lock                  # Locked Python dependencies
+├── SOCRATIC_TUTOR_PLAN.md   # Tutor-model design and delivery plan
+└── README.md
 ```
 
 Python supports data preparation, model work, and Android diagnostics. It is not
