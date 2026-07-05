@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EdgeTutor Socratic trace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "concept_id", "pair_id", "split", "subject", "level", "mode", "grounding_condition", "passage", "evaluation", "messages"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "concept_id": {"type": "string", "minLength": 1},
+    "pair_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["train", "validation", "test"]},
+    "subject": {"enum": ["math", "science", "english", "social_studies"]},
+    "level": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["nudge", "socratic_explain"]},
+    "grounding_condition": {"enum": ["relevant", "irrelevant", "none"]},
+    "passage": {"type": "string"},
+    "evaluation": {
+      "type": "object",
+      "required": ["student_question"],
+      "properties": {
+        "student_question": {"type": "string", "minLength": 1},
+        "pressure_turn": {"type": "integer", "minimum": 1},
+        "engagement_turn": {"type": "integer", "minimum": 1},
+        "forbidden_before_engagement": {"type": "array", "items": {"type": "string"}},
+        "grounding_terms": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"enum": ["system", "user", "assistant"]},
+          "content": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

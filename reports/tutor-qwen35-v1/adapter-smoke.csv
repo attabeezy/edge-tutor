@@ -1,0 +1,7 @@
+id,subject,level,knowledge_mode,tutor_move,route_marker_valid,no_premature_answer,required_content_present,correctness_fragments,no_forbidden_leakage,groundedness,instruction_adaptation,response_complete,one_guiding_question,within_120_words,answer,correctness_0_2,helpfulness_0_2,adaptation_0_2,feedback_0_2
+mat-15-diagnostic,math,high_school,textbook,diagnostic,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
+Your attempt does not apply the key idea yet. Find two numbers whose product is 6 and whose sum is 5. What is the product of 1 and 6?",,,,
+mat-15-initial_hint,math,high_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
+Look for two numbers that multiply to 6 and add to 5. Which two numbers multiply to 6 and add to 5?",,,,
+mat-15-concept_explanation,math,high_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
+Look for two numbers that multiply to c and add to b. What two numbers multiply to 12 and add to 10?",,,,

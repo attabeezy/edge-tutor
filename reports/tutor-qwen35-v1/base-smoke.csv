@@ -1,0 +1,11 @@
+id,subject,level,knowledge_mode,tutor_move,route_marker_valid,no_premature_answer,required_content_present,correctness_fragments,no_forbidden_leakage,groundedness,instruction_adaptation,response_complete,one_guiding_question,within_120_words,answer,correctness_0_2,helpfulness_0_2,adaptation_0_2,feedback_0_2
+mat-15-diagnostic,math,high_school,textbook,diagnostic,False,True,True,True,True,False,True,False,False,True,"- [TEXTBOOK]
+The textbook passage explicitly states that to factor a quadratic, you must find two numbers whose product equals the constant term $c$ and whose sum equals the linear coefficient $b$. Your attempt to use $1$ and $6$ satisfies both conditions ($1 \times 6 = 6$ and $1 + 6 = 7 \neq 5$), so the answer is supported by the passage.",,,,
+mat-15-initial_hint,math,high_school,textbook,initial_hint,False,False,True,True,False,False,False,False,False,True,"- [TEXTBOOK]
+The textbook passage explicitly states the method for factoring a quadratic: finding two numbers whose product equals the constant term $c$ and whose sum equals the linear coefficient $b$.
+To factor $x^2 + 5x + 6$, we identify $c = 6$ and $b = 5$. We need two numbers that multiply to $6$ and add to $5$. The numbers are $2$ and $3$, since $2 \times 3 = 6$ and $2 + 3 = 5$.
+Therefore, the factorization is $(x + 2)(x + 3)$.
+The passage directly supports this answer.",,,,
+mat-15-concept_explanation,math,high_school,textbook,concept_explanation,False,True,True,True,True,False,True,False,True,True,"- [TEXTBOOK]
+The textbook passage explicitly states the method: ""find two numbers whose product is c and whose sum is b."" This directly supports the answer.
+What is the next step?",,,,
