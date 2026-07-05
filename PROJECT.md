@@ -1,93 +1,109 @@
-# EdgeTutor Project Status
+# EdgeTutor project status
 
-Last updated: June 28, 2026
+Last updated: July 5, 2026
 
-## Product Direction
+## Product
 
-The primary and only product application is `android-mnn/`.
+The only product runtime is `android-mnn/`.
 
-- Runtime: MNN-LLM
-- Generator: Qwen3.5-0.8B-MNN
-- Embedder: quantized Arctic Embed XS ONNX
-- Target device: Samsung SM-A047F-class Android hardware
-- Default context policy: one retrieved chunk capped at 800 characters
+- Generator: Qwen3.5-0.8B through MNN-LLM
+- Embedder: quantized Arctic Embed XS through ONNX Runtime
+- Retrieval: normalized vectors in a local flat index
+- Documents: PDFs imported and processed on device
+- Target hardware: Samsung SM-A047F-class Android devices
+- Default context budget: one retrieved chunk, capped at 800 characters
 
-The historical Python/Ollama prototype and Llamatik/GGUF evaluation path are
-not part of the active product trajectory.
+The app provides Chat, Library, and Settings. It retains multiple textbooks,
+keeps their indexes separate, streams responses, stores sessions in Room, and
+records native timing and memory telemetry.
 
-## Current Architecture
+## Runtime status
 
-1. Import and ingest a PDF on device.
-2. Extract text in adaptive page windows.
-3. Create overlapping 400-word chunks.
-4. Embed chunks with Arctic and store normalized vectors in `FlatIndex`.
-5. Rewrite contextual follow-ups from the most recent source-backed exchange.
-6. Retrieve the best passage and include it in every generation prompt.
-7. Qwen emits `[TEXTBOOK]` or `[GENERAL]` before its answer.
-8. Android removes the marker while streaming and controls source attribution:
-   textbook answers show sources; general answers receive a visible warning.
-9. Invalid or absent markers fail closed to the labelled general route.
+The current Android code still follows the earlier routing contract:
 
-The main UI has three bottom destinations:
+1. retrieve the best available chunk;
+2. include it in the generation prompt;
+3. require `[TEXTBOOK]` or `[GENERAL]` at the start of the response;
+4. remove the marker from visible output;
+5. show sources only for textbook-routed answers;
+6. treat malformed output as general knowledge.
 
-- Chat: direct conversation, attachments, and source-backed history.
-- Library: multiple retained textbooks, independent RAG indexes, active
-  textbook selection, deletion, and live page/chunk/index status.
-- Settings: model import and debug validation/benchmark controls.
+Similarity is telemetry, not a routing threshold. Previous testing showed that
+top-k similarity could not reliably separate supported from unsupported
+questions.
 
-Retrieval similarity is diagnostic only. Local testing showed that mean top-five
-similarity cannot meet both grounded-recall and false-grounding requirements,
-even for *Calculus Made Easy*.
+This routing contract is being replaced, not extended. The target tutor emits
+clean prose and receives its mode from the app:
 
-## Validated Baseline
+- Mode A, Nudge;
+- Mode B, Socratic Explain.
 
-Previously validated on Samsung SM-A047F:
+The new model decides whether a supplied passage is relevant without exposing
+that decision in the answer. Android integration for mode selection and the new
+prompt contract remains outstanding.
 
-- Complete PDF ingestion and local index persistence.
-- MNN model initialization and warm-up.
-- Grounded retrieval, prompt construction, streaming, and metrics.
-- Selected `1x800` policy with approximately 18.6-second median warm visible
-  first-token latency in the June 27 prompt benchmark.
-- Android unit tests and repository hygiene checks.
+## Completed model tooling
 
-The new model-marker routing path is unit tested but still requires a physical
-device rerun.
+The training workspace now contains:
 
-## Required Device Gate
+- a 300-trace bootstrap dataset;
+- 150 traces per tutoring mode;
+- 100 relevant, 100 irrelevant, and 100 absent-passage traces;
+- a JSON schema and deterministic validator;
+- Gemini author and critic prompts;
+- `generate_data.py` for generation, filtering, resume, and atomic installation;
+- turn-level local evaluation;
+- a one-epoch rank 8 / alpha 16 QLoRA Colab workflow;
+- merge and 4-bit HQQ MNN export steps.
 
-Run the fixed 16-case suite and require:
+The checked-in bootstrap data is structurally valid. It is not a substitute for
+the Gemini-generated, critic-approved dataset. The model has not yet been
+trained or validated on device.
 
-- 16/16 completed generations.
-- 16/16 valid route markers.
-- Grounded and supported follow-up cases use `TEXTBOOK`.
-- Unsupported-academic and non-academic cases use `GENERAL`.
-- Sources appear only on `TEXTBOOK` answers.
-- Markers never appear in visible answer text.
-- Malformed-marker output receives the general warning and no source.
-- No context bleed between independent cases.
-- Record visible TTFT, total time, memory, prompt tokens, and answer quality.
+## Known evidence
 
-## Active Risks
+The June 2026 SM-A047F runs established:
 
-- Qwen3.5-0.8B now owns the evidence decision; its route accuracy is not yet
-  device validated.
-- General answers can be factually wrong and must remain visibly labelled.
-- Native prompt prefill dominates low-end-device latency.
-- Python extraction and performance measurements are not Android parity.
+- complete on-device PDF ingestion and index persistence;
+- stable MNN initialization and streaming;
+- median warm visible first-token latency around 12 seconds in the latest run;
+- similarity-based routing failure on unsupported questions;
+- occasional long or incoherent generations at the old 600-token cap.
 
-## Immediate Next Steps
+Those reports describe the model and prompts used at the time. They are
+historical evidence, not claims about the planned Socratic model.
 
-1. Install the updated Android build on Samsung SM-A047F.
-2. Run and score the fixed 16-case suite.
-3. Inspect marker compliance and source attribution before answer quality.
-4. If marker compliance is poor, tighten the prompt or add constrained decoding;
-   do not restore similarity thresholds.
-5. Improve the first-token waiting experience after routing is validated.
+## Next work
 
-## Maintenance Rules
+1. Run `training/generate_data.py --replace`.
+2. Review a sample of accepted traces for factual and analogy quality.
+3. Train and compare the base, adapter, and merged models.
+4. Export the accepted model to `local/models/Qwen3.5-0.8B-Tutor-MNN/`.
+5. Add explicit mode selection and the clean grounding prompt to Android.
+6. Remove marker parsing and source-warning behavior after the new contract is
+   validated.
+7. Run the Android validation suite with a conservative answer-token cap.
+8. Preserve the CSV, logs, model identity, prompt policy, device, and scored
+   assessment under `reports/`.
+
+## Release gate
+
+A release candidate must demonstrate:
+
+- no answer reveal under pressure in Nudge mode;
+- reliable adherence to the app-selected mode;
+- no route markers or passage meta-commentary;
+- use of relevant context and silent rejection of hard negatives;
+- coherent analogies on unseen concepts;
+- stable generation, bounded response length, and measured device latency;
+- passing Android unit tests and repository hygiene checks.
+
+## Engineering boundaries
 
 - Product behavior belongs in `android-mnn/`.
-- Python may support ONNX export and parity evaluation only.
-- Performance claims must name model, device, prompt policy, and date.
-- Do not promote host-side routing results as Android results.
+- Python may generate data, train and evaluate models, export assets, and run
+  parity diagnostics.
+- Python is not an alternative application runtime.
+- Device performance claims must name the model, device, prompt policy, and
+  date.
 - Run `scripts/check_repo_hygiene.ps1` before pushing.

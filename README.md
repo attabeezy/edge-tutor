@@ -1,81 +1,99 @@
 # EdgeTutor
 
-An offline Android tutoring assistant that retrieves relevant textbook passages
-and answers with Qwen3.5-0.8B through MNN-LLM. The application is designed for
-low-memory Android devices and does not require internet access at runtime.
+EdgeTutor is an offline Android tutor for low-memory devices. It retrieves from
+locally imported textbooks and runs Qwen3.5-0.8B through MNN-LLM without an
+internet connection at runtime.
 
-## Primary Application
+## Current state
 
-`android-mnn/` is the sole product implementation.
+`android-mnn/` is the only product application. It supports:
 
-It provides:
+- on-device PDF ingestion;
+- Arctic ONNX embeddings and cosine-similarity retrieval;
+- separate local indexes for multiple textbooks;
+- Room-backed chat sessions;
+- streamed MNN generation;
+- device validation and performance reports.
 
-- PDF ingestion and local Arctic ONNX embeddings.
-- Flat cosine-similarity retrieval.
-- On-device Qwen3.5-0.8B MNN generation.
-- Bottom navigation for Chat, a multi-textbook Library with independent RAG
-  indexes, and Settings/tests.
-- One-pass model routing between textbook-grounded and general answers.
-- Streaming answers, source attribution, chat sessions, and performance logs.
+The Android app still uses the earlier `[TEXTBOOK]` and `[GENERAL]` routing
+protocol. The new fine-tuning pipeline in `training/` replaces that behavior
+with two app-selected tutoring modes and clean prose without route markers.
+That model has not yet been trained, exported, or integrated into Android.
 
-For build, model-import, and device-validation instructions, see
-[`android-mnn/README.md`](android-mnn/README.md).
+## Socratic model workflow
 
-## Answer Routing
+The target behavior has two modes:
 
-Every question retrieves the best available textbook passage. The model must
-begin its answer with one hidden routing marker:
+- `nudge`: help a stuck student take one step without revealing the answer;
+- `socratic_explain`: teach a concept through analogy and one guiding question.
 
-- `[TEXTBOOK]` — answer is supported by the retrieved passage; sources appear.
-- `[GENERAL]` — answer uses model knowledge; sources are hidden and the answer
-  is visibly labelled as potentially inaccurate.
+Both modes may receive a retrieved passage. They should use it when relevant
+and ignore it silently when it is not.
 
-Missing or malformed markers fail closed to the labelled general route.
-Retrieval similarity is retained for diagnostics but does not control routing.
-
-## Tutor Fine-Tuning
-
-The authored 300-row tutoring dataset, validation tools, upstream evaluator, and
-free-Colab QLoRA/MNN workflow live in
-[`training/tutor/`](training/tutor/README.md). The dataset preserves the
-`[TEXTBOOK]`/`[GENERAL]` response contract and covers math, science,
-English/language arts, and social studies for beginner learners.
-## Python Support Tools
-
-Python is limited to Android-supporting ONNX export and parity evaluation.
+Generate and validate a replacement dataset:
 
 ```powershell
-pip install -r requirements.txt
+# Add the key once to the ignored root .env file:
+# GEMINI_API_KEY=your-key
+python training/generate_data.py --replace
+python training/validate_data.py
+python -m pytest tests/test_tutor_dataset.py -q
+```
+
+The generator checks `GEMINI_API_KEY` in the process environment, then the
+ignored root `.env`, and securely prompts only when neither contains a key. It
+runs separate author and critic passes, checkpoints accepted trace trios, and
+replaces the dataset only after all 300 traces pass structural validation.
+
+See [training/README.md](training/README.md) for training, evaluation, and
+export instructions.
+
+## Android development
+
+Generate the local embedding assets:
+
+```powershell
 python scripts/export_onnx.py
-.venv\Scripts\python.exe -m pytest tests/test_arctic_onnx.py -q
-.venv\Scripts\python.exe tests/eval_calculus_routing_onnx.py
 ```
 
-The local routing benchmark is diagnostic. Python PDF extraction can differ
-from Android PDFBox, so product claims require Android device logs.
-
-## Repository Structure
-
-```text
-android-mnn/   Primary Android product
-scripts/       Arctic ONNX export
-src/rag/       Android-compatible Arctic ONNX parity implementation
-tests/         ONNX parity tests and Calculus retrieval benchmark
-reports/       Preserved Android device evidence and current parity results
-models/        Local model files (ignored)
-data/          Local source PDFs and generated indices (ignored)
-```
-
-## Verification
+Build and test:
 
 ```powershell
 cd android-mnn
 .\gradlew.bat testDebugUnitTest
+.\gradlew.bat assembleDebug
+```
 
-cd ..
+See [android-mnn/README.md](android-mnn/README.md) for local model requirements,
+installation, and device validation.
+
+## Repository layout
+
+```text
+android-mnn/   Android product
+training/      Dataset generation, validation, fine-tuning, and export
+scripts/       ONNX export, diagnostics, and device report capture
+src/           Arctic ONNX parity implementation
+tests/         Python tests and retrieval fixtures
+reports/       Historical device and host-side evidence
+local/         Ignored MNN sources and model files
+data/          Ignored source documents and generated indexes
+```
+
+Python supports data preparation, model work, and Android diagnostics. It is not
+a second product runtime. Performance and answer-quality claims require Android
+device evidence.
+
+## Repository checks
+
+```powershell
+python -m pytest tests/test_tutor_dataset.py -q
 pwsh -File scripts/check_repo_hygiene.ps1
 ```
 
+The ONNX tests additionally require the dependencies in the local virtual
+environment.
+
 ## License
 
-MIT License — see `LICENSE`.
+MIT. See `LICENSE`.
