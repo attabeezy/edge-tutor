@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.rag.arctic_onnx import (
+from src.arctic_onnx import (
     ArcticOnnxEmbedder,
     AndroidWordPieceTokenizer,
     DIM,
@@ -10,8 +10,8 @@ from src.rag.arctic_onnx import (
     chunk_words,
 )
 
-MODEL = Path("models/arctic.onnx")
-VOCAB = Path("models/vocab.txt")
+MODEL = Path("local/models/arctic.onnx")
+VOCAB = Path("local/models/vocab.txt")
 
 
 def test_tokenizer_emits_android_shaped_int64_inputs():

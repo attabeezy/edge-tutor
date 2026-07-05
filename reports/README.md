@@ -1,7 +1,7 @@
-# Android MNN Validation Evidence
+# Validation evidence
 
-This directory contains durable, device-generated evidence used for runtime and
-answer-quality decisions.
+This directory contains durable device and host-side evidence used for runtime,
+retrieval, and answer-quality decisions.
 
 ## Keep
 
@@ -21,4 +21,9 @@ should be committed only when it is deliberately renamed and referenced as
 durable product or validation evidence.
 
 The current scored assessment is
-[`device-pull/validation/scored-assessment.md`](device-pull/validation/scored-assessment.md).
+[`android-validation/scored-assessment.md`](android-validation/scored-assessment.md).
+
+Older reports describe the model and prompt contract used during that run. In
+particular, marker-routing reports remain valid historical evidence even though
+the planned Socratic model removes markers. Do not rewrite old assessments to
+match current plans.

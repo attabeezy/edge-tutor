@@ -3,8 +3,8 @@ Export Snowflake/snowflake-arctic-embed-xs to ONNX for ONNX Runtime Mobile (Andr
 
 Outputs
 -------
-  models/arctic.onnx   -- ONNX model (transformer backbone, opset 14)
-  models/vocab.txt     -- WordPiece vocabulary (30k tokens, one per line)
+  local/models/arctic.onnx   -- ONNX model (transformer backbone, opset 14)
+  local/models/vocab.txt     -- WordPiece vocabulary (30k tokens, one per line)
 
 Then copies both files to the Android app assets directory so Gradle
 picks them up automatically on the next sync / build.
@@ -33,7 +33,7 @@ from transformers import AutoModel, AutoTokenizer
 # Paths
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).parent.parent
-MODELS_DIR = PROJECT_ROOT / "models"
+MODELS_DIR = PROJECT_ROOT / "local" / "models"
 ASSETS_DIRS = [
     PROJECT_ROOT / "android-mnn" / "app" / "src" / "main" / "assets",
 ]

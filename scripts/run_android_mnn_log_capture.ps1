@@ -1,5 +1,5 @@
 param(
-    [string]$OutputDir = "reports/android-mnn",
+    [string]$OutputDir = "reports/android-log-capture",
     [string]$Adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 )
 

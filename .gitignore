@@ -51,10 +51,12 @@ $RECYCLE.BIN/
 
 # Custom rules (everything added below won't be overriden by 'Generate .gitignore File' if you use 'Update' option)
 .claude/
-/MNN/
 /android-ltk/
 CLAUDE.md
 PROJECT.md
+.env
+.env.*
+!.env.example
 .pytest_cache/
 .venv/
 __pycache__/
@@ -70,7 +72,8 @@ Thumbs.db
 
 # Large model files — copy manually before build (see android/README.md)
 *.gguf
-models/
+# Machine-local vendor sources and model files
+/local/
 data/index/
 data/raw/
 android/app/src/main/assets/*.gguf
@@ -84,7 +87,7 @@ android-mnn/app/.cxx/
 android-mnn/local.properties
 android-mnn/.idea/
 android-mnn/.kotlin/
-# MNN native library (~7 MB) — built from MNN/ source tree
+# MNN native library (~7 MB) — built from local/MNN/ source tree
 android-mnn/app/src/main/jniLibs/**/*.so
 # MNN model weight files (~516 MB) — pushed to device via adb
 android-mnn/app/src/main/assets/*.mnn

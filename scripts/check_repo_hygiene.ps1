@@ -11,7 +11,11 @@ $forbiddenPatterns = @(
     '^android/app/build/',
     '^android/build/',
     '^android/.gradle/',
-    '^android/.idea/'
+    '^android/.idea/',
+    '^training/tutor/',
+    '^src/rag/',
+    '^reports/(android-mnn|python|tutor)/',
+    '^[^/]+\.(png|log)$'
 )
 
 function Get-GitLines([string]$args) {
@@ -49,6 +53,12 @@ foreach ($path in $tracked) {
             $violations.Add("Oversized tracked file (${sizeMB}MB): $path")
         }
     }
+}
+
+$rootArtifacts = Get-ChildItem -LiteralPath $repoRoot -File |
+    Where-Object { $_.Extension -in @(".png", ".log") }
+foreach ($artifact in $rootArtifacts) {
+    $violations.Add("Root capture/log artifact: $($artifact.Name)")
 }
 
 if ($violations.Count -gt 0) {
