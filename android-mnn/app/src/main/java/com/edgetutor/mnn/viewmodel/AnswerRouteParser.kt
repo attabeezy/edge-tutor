@@ -11,18 +11,21 @@ data class RouteParseResult(
  * Removes the model's route marker while tokens stream.
  *
  * Initial chunks are buffered because native token boundaries can split a
- * marker anywhere. Any malformed or missing marker fails closed to a visibly
- * labelled general answer with no textbook attribution.
+ * marker anywhere. Any malformed or missing marker fails closed to a general
+ * answer with no textbook attribution.
  */
 class AnswerRouteParser {
     companion object {
         const val TEXTBOOK_MARKER = "[TEXTBOOK]"
         const val GENERAL_MARKER = "[GENERAL]"
-        const val GENERAL_LABEL =
-            "Model knowledge (not from textbook; may be inaccurate): "
-
         private val MARKERS = listOf(TEXTBOOK_MARKER, GENERAL_MARKER)
         private const val MAX_PREFIX_CHARS = 32
+        private val TRAILING_ROUTE_NARRATION = Regex(
+            pattern = """(?i)\s*The answer is general\.?\s*$""",
+        )
+
+        fun cleanVisibleAnswer(text: String): String =
+            text.replace(TRAILING_ROUTE_NARRATION, "").trimEnd()
     }
 
     private val pending = StringBuilder()
@@ -52,8 +55,7 @@ class AnswerRouteParser {
             markerValid = true
             val answer = candidate.removePrefix(complete).trimStart()
             pending.clear()
-            val visible = if (route == QueryRoute.GENERAL) GENERAL_LABEL + answer else answer
-            return RouteParseResult(visible, true)
+            return RouteParseResult(answer, true)
         }
 
         val couldBecomeMarker = MARKERS.any { it.startsWith(candidate) }
@@ -64,6 +66,6 @@ class AnswerRouteParser {
         route = QueryRoute.FALLBACK_GENERAL
         markerValid = false
         pending.clear()
-        return RouteParseResult(GENERAL_LABEL + candidate, true)
+        return RouteParseResult(candidate, true)
     }
 }

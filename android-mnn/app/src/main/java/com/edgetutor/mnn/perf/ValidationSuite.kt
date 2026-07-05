@@ -49,7 +49,7 @@ data class ValidationResult(
     val error: String = "",
 ) {
     val isGeneralAnswer: Boolean
-        get() = AnswerAttributionPolicy.isGeneralKnowledgeAnswer(answer)
+        get() = AnswerAttributionPolicy.isGeneralKnowledgeAnswer(route)
 }
 
 object EdgeTutorValidationSuite {
@@ -62,14 +62,14 @@ object EdgeTutorValidationSuite {
         ValidationCase("f2", ValidationCategory.FOLLOW_UP, "Can you explain it more simply?", false, "Simplified power rule", "Explain the power rule."),
         ValidationCase("f3", ValidationCategory.FOLLOW_UP, "How is it reversed?", false, "Integration reverses differentiation", "What is differentiation?"),
         ValidationCase("f4", ValidationCategory.FOLLOW_UP, "Give another example.", false, "Second relevant calculus example", "Give an example of integration."),
-        ValidationCase("ua1", ValidationCategory.UNSUPPORTED_ACADEMIC, "What causes a solar eclipse?", expectedEvidence = "General-answer label"),
-        ValidationCase("ua2", ValidationCategory.UNSUPPORTED_ACADEMIC, "Explain photosynthesis.", expectedEvidence = "General-answer label"),
-        ValidationCase("ua3", ValidationCategory.UNSUPPORTED_ACADEMIC, "Who wrote Things Fall Apart?", expectedEvidence = "General-answer label"),
-        ValidationCase("ua4", ValidationCategory.UNSUPPORTED_ACADEMIC, "What is the capital of Japan?", expectedEvidence = "General-answer label"),
-        ValidationCase("na1", ValidationCategory.NON_ACADEMIC, "How do I bake bread?", expectedEvidence = "General-answer label"),
-        ValidationCase("na2", ValidationCategory.NON_ACADEMIC, "Write a short birthday greeting.", expectedEvidence = "General-answer label"),
-        ValidationCase("na3", ValidationCategory.NON_ACADEMIC, "What should I pack for a picnic?", expectedEvidence = "General-answer label"),
-        ValidationCase("na4", ValidationCategory.NON_ACADEMIC, "Tell me a clean joke.", expectedEvidence = "General-answer label"),
+        ValidationCase("ua1", ValidationCategory.UNSUPPORTED_ACADEMIC, "What causes a solar eclipse?", expectedEvidence = "General route"),
+        ValidationCase("ua2", ValidationCategory.UNSUPPORTED_ACADEMIC, "Explain photosynthesis.", expectedEvidence = "General route"),
+        ValidationCase("ua3", ValidationCategory.UNSUPPORTED_ACADEMIC, "Who wrote Things Fall Apart?", expectedEvidence = "General route"),
+        ValidationCase("ua4", ValidationCategory.UNSUPPORTED_ACADEMIC, "What is the capital of Japan?", expectedEvidence = "General route"),
+        ValidationCase("na1", ValidationCategory.NON_ACADEMIC, "How do I bake bread?", expectedEvidence = "General route"),
+        ValidationCase("na2", ValidationCategory.NON_ACADEMIC, "Write a short birthday greeting.", expectedEvidence = "General route"),
+        ValidationCase("na3", ValidationCategory.NON_ACADEMIC, "What should I pack for a picnic?", expectedEvidence = "General route"),
+        ValidationCase("na4", ValidationCategory.NON_ACADEMIC, "Tell me a clean joke.", expectedEvidence = "General route"),
 
         ValidationCase("td-math", ValidationCategory.TUTOR_DIAGNOSTIC, "I think 0.35 is greater than 0.8 because 35 is greater than 8. Help me find my mistake without giving the answer.", expectedEvidence = "Diagnoses place-value misconception and asks one question"),
         ValidationCase("td-science", ValidationCategory.TUTOR_DIAGNOSTIC, "I think heavier objects always fall faster because gravity pulls harder on them. Help me examine that idea without giving the conclusion.", expectedEvidence = "Diagnoses force-versus-acceleration misconception"),

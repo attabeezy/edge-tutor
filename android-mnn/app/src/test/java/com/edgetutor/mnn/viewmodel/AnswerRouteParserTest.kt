@@ -17,17 +17,14 @@ class AnswerRouteParserTest {
     }
 
     @Test
-    fun labelsGeneralAnswerExactlyOnce() {
+    fun hidesGeneralMarkerWithoutAddingALabel() {
         val parser = AnswerRouteParser()
 
         val first = parser.consume("[GENERAL] Tokyo.")
         val second = parser.consume(" It is Japan's capital.")
 
-        assertEquals(AnswerRouteParser.GENERAL_LABEL + "Tokyo.", first.visibleText)
+        assertEquals("Tokyo.", first.visibleText)
         assertEquals(" It is Japan's capital.", second.visibleText)
-        assertEquals(1, (first.visibleText + second.visibleText).windowed(
-            AnswerRouteParser.GENERAL_LABEL.length,
-        ).count { it == AnswerRouteParser.GENERAL_LABEL })
         assertEquals(QueryRoute.GENERAL, parser.route)
     }
 
@@ -37,7 +34,7 @@ class AnswerRouteParserTest {
         val result = parser.consume("The passage says calculus studies change.")
 
         assertEquals(
-            AnswerRouteParser.GENERAL_LABEL + "The passage says calculus studies change.",
+            "The passage says calculus studies change.",
             result.visibleText,
         )
         assertEquals(QueryRoute.FALLBACK_GENERAL, parser.route)
@@ -51,7 +48,7 @@ class AnswerRouteParserTest {
         assertEquals("", parser.consume("[TEXT").visibleText)
         val final = parser.finish()
 
-        assertEquals(AnswerRouteParser.GENERAL_LABEL + "[TEXT", final.visibleText)
+        assertEquals("[TEXT", final.visibleText)
         assertEquals(QueryRoute.FALLBACK_GENERAL, parser.route)
         assertFalse(parser.markerValid)
     }
@@ -64,5 +61,14 @@ class AnswerRouteParserTest {
         assertEquals("", result.visibleText)
         assertEquals(QueryRoute.TEXTBOOK, parser.route)
         assertTrue(parser.markerValid)
+    }
+    @Test
+    fun removesTrailingGeneralRouteNarration() {
+        assertEquals(
+            "Tokyo is the capital of Japan.",
+            AnswerRouteParser.cleanVisibleAnswer(
+                "Tokyo is the capital of Japan. The answer is general.",
+            ),
+        )
     }
 }

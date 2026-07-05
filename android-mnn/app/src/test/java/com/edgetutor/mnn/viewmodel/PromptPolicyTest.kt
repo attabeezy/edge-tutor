@@ -15,12 +15,9 @@ class PromptPolicyTest {
     }
 
     @Test
-    fun generalAnswerDetectionIgnoresLeadingWhitespaceAndCase() {
-        assertTrue(
-            AnswerAttributionPolicy.isGeneralKnowledgeAnswer(
-                "  model knowledge (not from textbook; may be inaccurate): Tokyo",
-            ),
-        )
-        assertFalse(AnswerAttributionPolicy.isGeneralKnowledgeAnswer("Calculus studies change."))
+    fun generalAnswerDetectionUsesInternalRoute() {
+        assertTrue(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.GENERAL))
+        assertTrue(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.FALLBACK_GENERAL))
+        assertFalse(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.TEXTBOOK))
     }
 }

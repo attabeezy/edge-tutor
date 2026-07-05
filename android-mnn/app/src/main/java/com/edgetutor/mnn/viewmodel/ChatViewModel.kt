@@ -709,6 +709,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     if (finalVisibleChunk.isNotEmpty()) {
                         flushAssistantChunk(finalVisibleChunk, "route_final_flush")
                     }
+                    val streamedAssistant = _messages.value.lastOrNull { it.role == Role.ASSISTANT }
+                    if (streamedAssistant != null) {
+                        val cleanedText = AnswerRouteParser.cleanVisibleAnswer(streamedAssistant.text)
+                        if (cleanedText != streamedAssistant.text) {
+                            _messages.value = _messages.value.dropLast(1) +
+                                _messages.value.last().copy(text = cleanedText)
+                        }
+                    }
                     val assistant = _messages.value.lastOrNull { it.role == Role.ASSISTANT }
                     if (assistant != null && generation.thinking.isNotBlank()) {
                         _messages.value = _messages.value.dropLast(1) +
@@ -1106,6 +1114,7 @@ Your first output must be exactly one route marker:
 - [TEXTBOOK] if the passage supports the answer. Answer using the passage.
 - [GENERAL] if it does not. Answer from general knowledge.
 Never output both markers. Put the answer immediately after the marker.
+Do not mention or explain the route, and never say that the answer is general or from general knowledge.
 
 TEXTBOOK PASSAGE:
 $passages
