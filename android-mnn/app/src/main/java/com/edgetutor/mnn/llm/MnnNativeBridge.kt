@@ -11,7 +11,7 @@ package com.edgetutor.mnn.llm
  * MNN_BUILD_LLM=true.  The LLM engine is baked into libMNN.so rather than
  * emitted as a separate libMNN_LLM.so.
  *
- * Build the .so from the MNN source tree (MNN/ in the repo root) using:
+ * Build the .so from the MNN source tree (local/MNN/ in the repo root) using:
  *
  *   cd MNN
  *   mkdir build-android && cd build-android
@@ -29,7 +29,7 @@ package com.edgetutor.mnn.llm
  *
  * The JNI method names below must match the native implementations compiled
  * into libMNN.so.  The MNN demo reference is:
- *   MNN/apps/Android/MnnLlmChat/app/src/main/cpp/llm_mnn_jni.cpp
+ *   local/MNN/apps/Android/MnnLlmChat/app/src/main/cpp/llm_mnn_jni.cpp
  *
  * Native lifecycle
  * ----------------

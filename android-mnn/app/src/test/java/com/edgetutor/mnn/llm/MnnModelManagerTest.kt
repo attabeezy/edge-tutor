@@ -68,6 +68,7 @@ class MnnModelManagerTest {
     fun `installModelFiles skips an existing ready model`() {
         val target = createTempDirectory().toFile()
         MnnModelManager.REQUIRED_FILES.forEach { File(target, it).writeText("existing") }
+        File(target, MnnModelManager.MODEL_ID_FILE).writeText(MnnModelManager.BUNDLED_MODEL_ID)
         var sourceOpened = false
 
         val state = MnnModelManager.installModelFiles(
@@ -104,5 +105,22 @@ class MnnModelManagerTest {
         assertTrue(state.message.orEmpty().contains("missing bundled asset"))
         assertEquals("keep-me", File(target, "config.json").readText())
         assertTrue(!File(root, "${MnnModelManager.MODEL_DIR_NAME}.installing").exists())
+    }
+    @Test
+    fun `installModelFiles replaces a ready legacy model without an identity`() {
+        val target = createTempDirectory().toFile()
+        MnnModelManager.REQUIRED_FILES.forEach { File(target, it).writeText("legacy") }
+
+        val state = MnnModelManager.installModelFiles(
+            targetDir = target,
+            openSource = { name -> ByteArrayInputStream("instruct:$name".toByteArray()) },
+        )
+
+        assertEquals(ModelReadinessKind.READY, state.kind)
+        assertEquals("instruct:config.json", File(target, "config.json").readText())
+        assertEquals(
+            MnnModelManager.BUNDLED_MODEL_ID,
+            File(target, MnnModelManager.MODEL_ID_FILE).readText(),
+        )
     }
 }

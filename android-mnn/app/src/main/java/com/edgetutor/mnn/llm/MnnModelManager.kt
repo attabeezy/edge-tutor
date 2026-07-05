@@ -34,16 +34,16 @@ object MnnModelManager {
     const val MODEL_DIR_NAME = "mnn_model"
     const val BUNDLED_ASSET_DIR = "mnn_model"
     const val CONFIG_FILE = "config.json"
+    internal const val MODEL_ID_FILE = ".edgetutor-model-id"
+    internal const val BUNDLED_MODEL_ID = "qwen3-0.6b-instruct-mnn-450810338-v1"
+    private const val MANUAL_MODEL_PREFIX = "manual:"
 
     val REQUIRED_FILES = listOf(
         "config.json",
         "llm_config.json",
         "tokenizer.txt",
         "llm.mnn",
-        "llm.mnn.json",
         "llm.mnn.weight",
-        "visual.mnn",
-        "visual.mnn.weight",
     )
 
     fun internalModelDir(context: Context): File =
@@ -109,10 +109,15 @@ object MnnModelManager {
         context: Context,
         onProgress: (ModelReadinessState) -> Unit = {},
     ): ModelReadinessState = withContext(Dispatchers.IO) {
-        resolveReadyModelDir(context)?.let { return@withContext validateModelDir(it) }
+        val internal = internalModelDir(context)
+        if (isCurrentOrManualModel(internal)) return@withContext validateModelDir(internal)
+        val external = appExternalModelDir(context)
+        if (external != null && isCurrentOrManualModel(external)) {
+            return@withContext validateModelDir(external)
+        }
 
         installModelFiles(
-            targetDir = internalModelDir(context),
+            targetDir = internal,
             openSource = { name ->
                 context.assets.open("$BUNDLED_ASSET_DIR/$name")
             },
@@ -129,7 +134,7 @@ object MnnModelManager {
         openSource: (String) -> java.io.InputStream,
         onProgress: (ModelReadinessState) -> Unit = {},
     ): ModelReadinessState {
-        if (validateModelDir(targetDir).isReady) return validateModelDir(targetDir)
+        if (isCurrentOrManualModel(targetDir)) return validateModelDir(targetDir)
 
         val parentDir = targetDir.parentFile
             ?: return ModelReadinessState(
@@ -138,6 +143,7 @@ object MnnModelManager {
                 message = "Model directory has no parent.",
             )
         val stagingDir = File(parentDir, "$MODEL_DIR_NAME.installing")
+        val backupDir = File(parentDir, "$MODEL_DIR_NAME.backup")
 
         return try {
             if (stagingDir.exists() && !stagingDir.deleteRecursively()) {
@@ -145,6 +151,9 @@ object MnnModelManager {
             }
             if (!stagingDir.mkdirs() && !stagingDir.isDirectory) {
                 error("Cannot create the bundled-model staging directory.")
+            }
+            if (backupDir.exists() && !backupDir.deleteRecursively()) {
+                error("Cannot clear a previous bundled-model backup.")
             }
 
             REQUIRED_FILES.forEachIndexed { index, name ->
@@ -164,20 +173,27 @@ object MnnModelManager {
                 }
             }
 
+            File(stagingDir, MODEL_ID_FILE).writeText(BUNDLED_MODEL_ID)
+
             val stagedState = validateModelDir(stagingDir)
             check(stagedState.isReady) {
                 stagedState.message ?: "Bundled model validation failed."
             }
-            if (targetDir.exists() && !targetDir.deleteRecursively()) {
-                error("Cannot replace the incomplete internal model directory.")
+            if (targetDir.exists() && !targetDir.renameTo(backupDir)) {
+                error("Cannot preserve the existing model before replacement.")
             }
             if (!stagingDir.renameTo(targetDir)) {
-                error("Cannot activate the bundled model after copying it.")
+                if (backupDir.exists() && !backupDir.renameTo(targetDir)) {
+                    error("Cannot activate the bundled model or restore the previous model.")
+                }
+                error("Cannot activate the bundled model after copying it; the previous model was restored.")
             }
+            backupDir.deleteRecursively()
 
             validateModelDir(targetDir).also(onProgress)
         } catch (e: Exception) {
             stagingDir.deleteRecursively()
+            if (!targetDir.exists() && backupDir.exists()) backupDir.renameTo(targetDir)
             ModelReadinessState(
                 kind = ModelReadinessKind.ERROR,
                 modelDir = targetDir.absolutePath,
@@ -226,6 +242,10 @@ object MnnModelManager {
                 )
             }
 
+            File(targetDir, MODEL_ID_FILE).writeText(
+                "$MANUAL_MODEL_PREFIX${System.currentTimeMillis()}",
+            )
+
             val state = validateModelDir(targetDir)
             onProgress(state)
             state
@@ -235,5 +255,15 @@ object MnnModelManager {
                 message = e.message ?: e.javaClass.simpleName,
             )
         }
+    }
+
+    internal fun isCurrentOrManualModel(modelDir: File): Boolean {
+        if (!validateModelDir(modelDir).isReady) return false
+        val modelId = File(modelDir, MODEL_ID_FILE)
+            .takeIf(File::isFile)
+            ?.readText()
+            ?.trim()
+            .orEmpty()
+        return modelId == BUNDLED_MODEL_ID || modelId.startsWith(MANUAL_MODEL_PREFIX)
     }
 }

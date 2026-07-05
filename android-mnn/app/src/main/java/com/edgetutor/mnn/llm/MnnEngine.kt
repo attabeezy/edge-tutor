@@ -14,35 +14,32 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * LLM engine backed by MNN-LLM via the pre-built libMNN_LLM.so.
  *
- * Model: Qwen3.5-0.8B-MNN
+ * Model: Qwen3-0.6B-MNN
  * -------------------------
- * Located at: models/Qwen3.5-0.8B-MNN/ in the project root.
+ * Located at: local/models/Qwen3-0.6B-MNN/ in the project root.
  *
  * Required files in the model directory (pushed to device):
  *   config.json         — MNN-LLM session config (required by native layer)
  *   llm.mnn             — model graph (~2 MB)
  *   llm.mnn.weight      — quantised weights (~448 MB)
- *   llm.mnn.json        — supplementary graph metadata
  *   llm_config.json     — architecture config
  *   tokenizer.txt       — BPE tokenizer (used by MNN internally)
- *   visual.mnn          — vision encoder graph (present but unused for text-only RAG)
- *   visual.mnn.weight   — vision encoder weights
  *
  * Push to device:
- *   adb push models\Qwen3.5-0.8B-MNN\ /sdcard/Download/mnn_model/
+ *   adb push local\models\Qwen3-0.6B-MNN\ /sdcard/Download/mnn_model/
  *   adb shell run-as com.edgetutor.mnn \
  *     cp -r /sdcard/Download/mnn_model /data/data/com.edgetutor.mnn/files/mnn_model
  *
  * Thinking mode
  * -------------
- * Qwen3.5 defaults to enable_thinking=true which prepends <think>...</think>
+ * Qwen3 defaults to enable_thinking=true which prepends <think>...</think>
  * blocks before answers. For a RAG tutor we want direct answers, so we
  * override via the configJson merge: {"jinja":{"context":{"enable_thinking":false}}}.
  * <think> / </think> are also added to STOP_SEQUENCES as a defence-in-depth.
  *
  * Prompt format
  * -------------
- * Qwen3.5 uses the same ChatML wrapping as Qwen2.5:
+ * Qwen3 uses the same ChatML wrapping as Qwen2.5:
  *   <|im_start|>system\n...<|im_end|>\n
  *   <|im_start|>user\n...<|im_end|>\n
  *   <|im_start|>assistant\n
@@ -69,19 +66,15 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
     companion object {
         private const val TAG                = "MnnEngine"
         private const val SYSTEM_PROMPT      =
-            "You are a patient tutor. Help the student take the next step instead of " +
-                "immediately giving the answer. Briefly explain one idea or give one hint, " +
-                "then ask exactly one guiding question. If the student is mistaken, explain " +
-                "the mistake clearly without revealing the full solution. Give the final " +
-                "answer only after the student has attempted the problem or explicitly asks " +
-                "for it. Be concise. ASCII only."
+            "You are a patient teacher. Explain clearly and concisely, then guide the " +
+                "student toward the answer. ASCII only."
         private const val MAX_RESPONSE_CHARS = 3_000
         private const val WARM_UP_PROMPT     = "Reply with the word ready."
 
         /**
          * Config JSON merged into the model's config.json at session init.
          *
-         * enable_thinking=false: Qwen3.5-0.8B defaults to chain-of-thought
+         * enable_thinking=false: Qwen3-0.6B defaults to chain-of-thought
          * thinking mode which prepends <think>...</think> blocks.  For a RAG
          * tutor we want direct, concise answers so we disable thinking here.
          * The native layer merges this over the model's own config.json.
@@ -90,7 +83,7 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
             get() = MnnThinkingPolicy.disabledConfigJson
 
         /**
-         * Qwen3.5 + ChatML stop sequences.
+         * Qwen3 + ChatML stop sequences.
          * Thinking tags are filtered from the stream separately. They must not
          * be stop sequences because Qwen can emit <think> before the answer.
          */
@@ -117,14 +110,13 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
     ): ModelReadinessState = copyMutex.withLock {
         withContext(Dispatchers.IO) {
             val existingModelDir = MnnModelManager.resolveReadyModelDir(context)
-            val state = if (existingModelDir != null) {
-                MnnModelManager.validateModelDir(existingModelDir)
-            } else {
-                MnnModelManager.installBundledModelIfNeeded(context, onProgress)
-            }
+            val state = MnnModelManager.installBundledModelIfNeeded(context, onProgress)
             EdgeTutorPerf.log(
                 "llm_asset_check",
-                "status" to if (existingModelDir != null) "hit" else state.kind,
+                "status" to if (
+                    existingModelDir != null &&
+                    MnnModelManager.isCurrentOrManualModel(existingModelDir)
+                ) "hit" else state.kind,
                 "model_dir" to (state.modelDir ?: ""),
                 "missing" to state.missingFiles.joinToString(","),
             )
