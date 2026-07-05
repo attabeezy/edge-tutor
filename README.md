@@ -79,11 +79,10 @@ edge-tutor/
 ├── src/                     # Arctic ONNX parity implementation
 ├── tests/                   # Python tests and retrieval fixtures
 ├── reports/                 # Historical device and host-side evidence
-├── local/                   # Ignored MNN sources and model files
+├── local/                   # Ignored models, vendor sources, and working notes
 ├── data/                    # Ignored source documents and generated indexes
 ├── pyproject.toml           # Python project and dependency configuration
 ├── uv.lock                  # Locked Python dependencies
-├── SOCRATIC_TUTOR_PLAN.md   # Tutor-model design and delivery plan
 └── README.md
 ```
 
