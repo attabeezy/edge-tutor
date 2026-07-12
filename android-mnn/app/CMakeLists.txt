@@ -3,9 +3,10 @@ project("edgetutor_mnn" CXX)
 
 # ── Paths ────────────────────────────────────────────────────────────────────
 # CMakeLists.txt lives at android-mnn/app/CMakeLists.txt.
-# MNN source tree is two levels up from the project root.
+# MNN source tree is two levels up from the project root, under local/
+# (machine-local, gitignored — see .gitignore's /local/ rule).
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-set(MNN_ROOT "${REPO_ROOT}/MNN")
+set(MNN_ROOT "${REPO_ROOT}/local/MNN")
 
 # ── Imported pre-built libMNN.so ──────────────────────────────────────────────
 add_library(MNN SHARED IMPORTED)

@@ -6,11 +6,11 @@ plugins {
 val requiredMnnModelFiles = listOf(
     "config.json",
     "llm_config.json",
-    "tokenizer.txt",
+    "tokenizer.mtok",
     "llm.mnn",
     "llm.mnn.weight",
 )
-val bundledMnnModelSource = rootProject.file("../local/models/Qwen3-0.6B-MNN")
+val bundledMnnModelSource = rootProject.file("../local/models/Qwen3.5-0.8B-Tutor-MNN")
 val generatedBundledMnnAssets = layout.buildDirectory.dir("generated/assets/bundledMnnModel")
 val prepareBundledMnnModel by tasks.registering(Sync::class) {
     group = "build setup"
@@ -22,7 +22,7 @@ val prepareBundledMnnModel by tasks.registering(Sync::class) {
         val missing = requiredMnnModelFiles.filterNot { bundledMnnModelSource.resolve(it).isFile }
         if (missing.isNotEmpty()) {
             throw GradleException(
-                "Cannot bundle Qwen3-0.6B-MNN. Missing from " +
+                "Cannot bundle Qwen3.5-0.8B-Tutor-MNN. Missing from " +
                     "${bundledMnnModelSource.absolutePath}: ${missing.joinToString()}",
             )
         }
