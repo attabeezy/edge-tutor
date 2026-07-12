@@ -35,13 +35,13 @@ object MnnModelManager {
     const val BUNDLED_ASSET_DIR = "mnn_model"
     const val CONFIG_FILE = "config.json"
     internal const val MODEL_ID_FILE = ".edgetutor-model-id"
-    internal const val BUNDLED_MODEL_ID = "qwen3-0.6b-instruct-mnn-450810338-v1"
+    internal const val BUNDLED_MODEL_ID = "qwen3.5-0.8b-tutor-mnn-v1"
     private const val MANUAL_MODEL_PREFIX = "manual:"
 
     val REQUIRED_FILES = listOf(
         "config.json",
         "llm_config.json",
-        "tokenizer.txt",
+        "tokenizer.mtok",
         "llm.mnn",
         "llm.mnn.weight",
     )

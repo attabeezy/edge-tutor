@@ -16,17 +16,17 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Model: Qwen3-0.6B-MNN
  * -------------------------
- * Located at: local/models/Qwen3-0.6B-MNN/ in the project root.
+ * Located at: local/models/Qwen3.5-0.8B-Tutor-MNN/ in the project root.
  *
  * Required files in the model directory (pushed to device):
  *   config.json         — MNN-LLM session config (required by native layer)
  *   llm.mnn             — model graph (~2 MB)
  *   llm.mnn.weight      — quantised weights (~448 MB)
  *   llm_config.json     — architecture config
- *   tokenizer.txt       — BPE tokenizer (used by MNN internally)
+ *   tokenizer.mtok      — MNN tokenizer (used by MNN internally)
  *
  * Push to device:
- *   adb push local\models\Qwen3-0.6B-MNN\ /sdcard/Download/mnn_model/
+ *   adb push local\models\Qwen3.5-0.8B-Tutor-MNN\ /sdcard/Download/mnn_model/
  *   adb shell run-as com.edgetutor.mnn \
  *     cp -r /sdcard/Download/mnn_model /data/data/com.edgetutor.mnn/files/mnn_model
  *

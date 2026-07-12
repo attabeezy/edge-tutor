@@ -84,12 +84,15 @@ android-mnn/.idea/
 android-mnn/.kotlin/
 # MNN native library (~7 MB) — built from local/MNN/ source tree
 android-mnn/app/src/main/jniLibs/**/*.so
-# MNN model weight files (~516 MB) — pushed to device via adb
+# MNN model weight files (~516 MB) — pushed to device via adb, or bundled
+# in assets/mnn_model/ (see assets/README.txt); *.mnn etc. above only match
+# files directly under assets/, so the bundled subdirectory needs its own rule.
 android-mnn/app/src/main/assets/*.mnn
 android-mnn/app/src/main/assets/*.weight
 android-mnn/app/src/main/assets/*.json
 android-mnn/app/src/main/assets/*.onnx
 android-mnn/app/src/main/assets/tokenizer.txt
+android-mnn/app/src/main/assets/mnn_model/
 notebooks/
 
 # Local device/UI captures. Curated product images must use a descriptive name
