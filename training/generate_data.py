@@ -24,7 +24,29 @@ except ModuleNotFoundError:  # Direct execution from outside the repository root
     from validate_data import EXPECTED_SPLITS, SYSTEM_PROMPTS, validate
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
-DEFAULT_MODEL = "gemini-3.5-flash"
+DEEPSEEK_API_ROOT = "https://api.deepseek.com"
+OPENROUTER_API_ROOT = "https://openrouter.ai/api/v1"
+# deepseek-chat rejects max_tokens above its output ceiling. OpenRouter is
+# routed to the same backend model here, so the same ceiling applies.
+DEEPSEEK_MAX_OUTPUT_TOKENS = 8192
+PROVIDERS = {
+    "deepseek": {
+        "model": "deepseek-chat",
+        "key_variable": "DEEPSEEK_API_KEY",
+        "request_interval": 0.5,
+    },
+    "gemini": {
+        "model": "gemini-3.5-flash",
+        "key_variable": "GEMINI_API_KEY",
+        "request_interval": 3.2,
+    },
+    "openrouter": {
+        "model": "deepseek/deepseek-chat",
+        "key_variable": "OPENROUTER_API_KEY",
+        "request_interval": 0.5,
+    },
+}
+DEFAULT_PROVIDER = "deepseek"
 DEFAULT_ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 CONDITIONS = ("relevant", "irrelevant", "none")
 SUBJECTS = ("math", "science", "english", "social_studies")
@@ -39,7 +61,7 @@ class QuotaExhausted(GenerationError):
     """Gemini quota remained unavailable after its requested retry delay."""
 
 
-class GeminiClient:
+class PacedClient:
     def __init__(
         self,
         api_key: str,
@@ -64,6 +86,8 @@ class GeminiClient:
             time.sleep(wait)
         self._last_request_at = time.monotonic()
 
+
+class GeminiClient(PacedClient):
     @staticmethod
     def _server_retry_delay(exc: urllib.error.HTTPError, detail: str) -> float | None:
         retry_after = exc.headers.get("Retry-After")
@@ -166,6 +190,170 @@ class GeminiClient:
         raise AssertionError("unreachable")
 
 
+class DeepSeekClient(PacedClient):
+    @staticmethod
+    def _retry_delay(exc: urllib.error.HTTPError) -> float | None:
+        retry_after = exc.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(0.0, float(retry_after))
+            except ValueError:
+                pass
+        return None
+
+    @staticmethod
+    def _strip_fences(text: str) -> str:
+        match = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+        return match.group(1) if match else text
+
+    def generate_json(
+        self,
+        prompt: str,
+        *,
+        temperature: float,
+        max_output_tokens: int,
+        response_schema: dict[str, Any] | None = None,
+    ) -> Any:
+        del response_schema  # DeepSeek has no server-side schema; callers validate locally.
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": temperature,
+                "max_tokens": min(max_output_tokens, DEEPSEEK_MAX_OUTPUT_TOKENS),
+                "response_format": {"type": "json_object"},
+                "stream": False,
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            f"{DEEPSEEK_API_ROOT}/chat/completions",
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}",
+            },
+        )
+        for attempt in range(self.retries + 1):
+            try:
+                self._pace_request()
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    payload = json.load(response)
+                choices = payload.get("choices", [])
+                if not choices:
+                    raise GenerationError(f"DeepSeek returned no choice: {payload}")
+                if choices[0].get("finish_reason") == "length":
+                    raise GenerationError("DeepSeek output hit max_tokens; JSON is truncated")
+                text = str(choices[0].get("message", {}).get("content", "")).strip()
+                if not text:
+                    raise GenerationError("DeepSeek returned an empty message")
+                return json.loads(self._strip_fences(text))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+                retryable = exc.code in {408, 429, 500, 502, 503, 504}
+                if not retryable or attempt >= self.retries:
+                    raise GenerationError(f"DeepSeek HTTP {exc.code}: {detail}") from exc
+                server_delay = self._retry_delay(exc)
+                delay = (
+                    server_delay + 1.0
+                    if server_delay is not None
+                    else min(30.0, (2**attempt) + random.random())
+                )
+                event("retry", attempt=attempt + 1, wait_seconds=round(delay, 1), reason=f"HTTP {exc.code}")
+                time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, GenerationError) as exc:
+                if attempt >= self.retries:
+                    raise GenerationError(str(exc)) from exc
+                delay = min(30.0, (2**attempt) + random.random())
+                event("retry", attempt=attempt + 1, wait_seconds=round(delay, 1), reason=str(exc)[:160])
+                time.sleep(delay)
+        raise AssertionError("unreachable")
+
+
+class OpenRouterClient(PacedClient):
+    """DeepSeek routed through OpenRouter's OpenAI-compatible chat completions API."""
+
+    @staticmethod
+    def _retry_delay(exc: urllib.error.HTTPError) -> float | None:
+        retry_after = exc.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(0.0, float(retry_after))
+            except ValueError:
+                pass
+        return None
+
+    @staticmethod
+    def _strip_fences(text: str) -> str:
+        match = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+        return match.group(1) if match else text
+
+    def generate_json(
+        self,
+        prompt: str,
+        *,
+        temperature: float,
+        max_output_tokens: int,
+        response_schema: dict[str, Any] | None = None,
+    ) -> Any:
+        del response_schema  # OpenRouter has no server-side schema; callers validate locally.
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": temperature,
+                "max_tokens": min(max_output_tokens, DEEPSEEK_MAX_OUTPUT_TOKENS),
+                "response_format": {"type": "json_object"},
+                "stream": False,
+            }
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            f"{OPENROUTER_API_ROOT}/chat/completions",
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}",
+                "HTTP-Referer": "https://github.com/edge-tutor",
+                "X-Title": "EdgeTutor dataset generation",
+            },
+        )
+        for attempt in range(self.retries + 1):
+            try:
+                self._pace_request()
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    payload = json.load(response)
+                choices = payload.get("choices", [])
+                if not choices:
+                    raise GenerationError(f"OpenRouter returned no choice: {payload}")
+                if choices[0].get("finish_reason") == "length":
+                    raise GenerationError("OpenRouter output hit max_tokens; JSON is truncated")
+                text = str(choices[0].get("message", {}).get("content", "")).strip()
+                if not text:
+                    raise GenerationError("OpenRouter returned an empty message")
+                return json.loads(self._strip_fences(text))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1000]
+                retryable = exc.code in {408, 429, 500, 502, 503, 504}
+                if not retryable or attempt >= self.retries:
+                    raise GenerationError(f"OpenRouter HTTP {exc.code}: {detail}") from exc
+                server_delay = self._retry_delay(exc)
+                delay = (
+                    server_delay + 1.0
+                    if server_delay is not None
+                    else min(30.0, (2**attempt) + random.random())
+                )
+                event("retry", attempt=attempt + 1, wait_seconds=round(delay, 1), reason=f"HTTP {exc.code}")
+                time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, GenerationError) as exc:
+                if attempt >= self.retries:
+                    raise GenerationError(str(exc)) from exc
+                delay = min(30.0, (2**attempt) + random.random())
+                event("retry", attempt=attempt + 1, wait_seconds=round(delay, 1), reason=str(exc)[:160])
+                time.sleep(delay)
+        raise AssertionError("unreachable")
+
+
 def event(kind: str, **fields: Any) -> None:
     """Emit one flush-safe JSON progress event for terminals and log collectors."""
     print(json.dumps({"event": kind, **fields}, ensure_ascii=True), flush=True)
@@ -190,16 +378,16 @@ def read_env_value(path: Path, name: str) -> str:
     return ""
 
 
-def resolve_api_key(env_file: Path) -> tuple[str, str]:
+def resolve_api_key(env_file: Path, key_variable: str) -> tuple[str, str]:
     """Resolve credentials without accepting secrets in command arguments."""
-    process_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    process_key = os.environ.get(key_variable, "").strip()
     if process_key:
         return process_key, "environment"
-    file_key = read_env_value(env_file, "GEMINI_API_KEY")
+    file_key = read_env_value(env_file, key_variable)
     if file_key:
         return file_key, str(env_file)
     if sys.stdin.isatty():
-        return getpass.getpass("Gemini API key (hidden): ").strip(), "prompt"
+        return getpass.getpass(f"{key_variable} (hidden): ").strip(), "prompt"
     return "", ""
 
 
@@ -553,7 +741,7 @@ def atomic_write_dataset(rows: list[dict], data_dir: Path) -> None:
 
 
 def generate(
-    client: GeminiClient,
+    client: PacedClient,
     *,
     pairs: int,
     data_dir: Path,
@@ -567,6 +755,8 @@ def generate(
         pair_id = spec["pair_id"]
         if pair_id in accepted:
             try:
+                for row in accepted[pair_id]:
+                    row["split"] = spec["split"]
                 validate(accepted[pair_id], enforce_counts=False)
                 event("pair_skipped", pair=index + 1, total=pairs, pair_id=pair_id)
                 continue
@@ -626,7 +816,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Generate and critic-filter the EdgeTutor Socratic dataset."
     )
     default_data = Path(__file__).resolve().parent / "socratic_data"
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument(
+        "--provider",
+        choices=sorted(PROVIDERS),
+        default=DEFAULT_PROVIDER,
+        help=f"Generation API provider (default: {DEFAULT_PROVIDER})",
+    )
+    parser.add_argument("--model", default=None, help="Model name (default: per provider)")
     parser.add_argument("--pairs", type=int, default=100, help="Minimal trios to generate (default: 100)")
     parser.add_argument("--data-dir", type=Path, default=default_data)
     parser.add_argument(
@@ -642,14 +838,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--request-interval",
         type=float,
-        default=3.2,
-        help="Minimum seconds between Gemini requests (default: 3.2)",
+        default=None,
+        help="Minimum seconds between API requests (default: per provider)",
     )
     parser.add_argument(
         "--env-file",
         type=Path,
         default=DEFAULT_ENV_FILE,
-        help="Dotenv file checked for GEMINI_API_KEY before prompting",
+        help="Dotenv file checked for the provider's API key before prompting",
     )
     parser.add_argument(
         "--replace",
@@ -663,35 +859,49 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.pairs <= 0 or args.attempts_per_pair <= 0:
         raise SystemExit("--pairs and --attempts-per-pair must be positive")
-    if args.request_interval < 0:
+    if args.request_interval is not None and args.request_interval < 0:
         raise SystemExit("--request-interval cannot be negative")
     targets = [args.data_dir / f"{split}.jsonl" for split in EXPECTED_SPLITS]
     if any(path.exists() for path in targets) and not args.replace:
         raise SystemExit(
             "dataset files already exist; pass --replace to install only after full validation"
         )
-    api_key, key_source = resolve_api_key(args.env_file)
+    provider = PROVIDERS[args.provider]
+    model = args.model or provider["model"]
+    request_interval = (
+        args.request_interval
+        if args.request_interval is not None
+        else provider["request_interval"]
+    )
+    api_key, key_source = resolve_api_key(args.env_file, provider["key_variable"])
     if not api_key:
         raise SystemExit(
-            f"set GEMINI_API_KEY in {args.env_file}, in the process environment, "
-            "or run interactively to enter it securely"
+            f"set {provider['key_variable']} in {args.env_file}, in the process "
+            "environment, or run interactively to enter it securely"
         )
 
     bank = read_passage_bank(args.passage_bank)
     event(
         "run_start",
-        model=args.model,
+        provider=args.provider,
+        model=model,
         pairs=args.pairs,
         output=str(args.data_dir.resolve()),
         hard_negative_passages=len(bank),
         credential_source=key_source,
     )
-    client = GeminiClient(
+    client_types = {
+        "deepseek": DeepSeekClient,
+        "gemini": GeminiClient,
+        "openrouter": OpenRouterClient,
+    }
+    client_type = client_types[args.provider]
+    client = client_type(
         api_key,
-        args.model,
+        model,
         timeout=args.timeout,
         retries=args.http_retries,
-        request_interval=args.request_interval,
+        request_interval=request_interval,
     )
     try:
         rows = generate(

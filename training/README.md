@@ -28,39 +28,47 @@ previous 60-concept corpus. Expand or replace it only with critic-approved,
 human-spot-checked traces; structural validation is not a substitute for
 semantic review.
 
-Generate a complete replacement directly from Gemini:
+Generate a complete replacement (DeepSeek by default):
 
 ```powershell
 # In the repository root .env:
-# GEMINI_API_KEY=your-key
+# DEEPSEEK_API_KEY=your-key
 python training/generate_data.py --replace
 ```
 
-The generator first uses `GEMINI_API_KEY` from the process environment, then
+The generator first uses the provider's key variable (`DEEPSEEK_API_KEY`,
+`GEMINI_API_KEY`, or `OPENROUTER_API_KEY`) from the process environment, then
 checks the ignored root `.env`, and finally prompts without echoing the key.
-Use `--env-file` only when a different dotenv path is needed. Never put a key in
-a command-line argument or committed file. Progress is emitted as one JSON
-event per line. The generator creates each
-relevant/irrelevant/absent trio, sends it through a separate Gemini critic pass,
-and checkpoints accepted trios in
-`training/.generate_data.state.jsonl`, resumes after interruption, runs the
-programmatic validator, and only then atomically replaces the three JSONL
-files. It never stores the API key.
+Use `--env-file` only when a different dotenv path is needed. Never put a key
+in a command-line argument or committed file. Progress is emitted as one JSON
+event per line. The generator creates each relevant/irrelevant/absent trio,
+sends it through a separate critic pass by the same provider, and checkpoints
+accepted trios in `training/.generate_data.state.jsonl`, resumes after
+interruption, runs the programmatic validator, and only then atomically
+replaces the three JSONL files. It never stores the API key.
 
-The default 3.2-second request interval stays below a 20-request-per-minute
-free-tier limit. HTTP 429 responses use Gemini's requested retry delay. Paid
-plans with higher limits can lower the interval with `--request-interval`;
-setting it too low causes avoidable retries.
+`--provider deepseek` (the default) uses `deepseek-chat` through the paid
+DeepSeek API with a 0.5-second request interval and standard backoff on
+HTTP 429. Author output is capped at DeepSeek's 8192-token limit; a truncated
+trio is treated as a failed attempt and retried.
 
-Gemini also applies token-per-minute and request-per-day limits. If quota remains
-unavailable after the server-directed wait, generation stops instead of
-repeating minute-long retries. Accepted pairs remain in the checkpoint. Check
-the project's active limits in AI Studio, then rerun after the relevant reset
-or after enabling billing.
+`--provider openrouter` sends the same `deepseek-chat` requests through
+OpenRouter's OpenAI-compatible API using `OPENROUTER_API_KEY`, with the same
+0.5-second interval, 8192-token cap, and retry behavior as `--provider
+deepseek`. Use `--model` to route to a different OpenRouter-hosted model.
 
-Use `--model` to select another Gemini model, or `--pairs 10` with a separate
-`--data-dir` and `--state` for a small pipeline trial. Existing dataset files
-are not replaced unless `--replace` is explicit.
+`--provider gemini` keeps the original path. Its default 3.2-second request
+interval stays below a 20-request-per-minute free-tier limit, HTTP 429
+responses use Gemini's requested retry delay, and if quota remains unavailable
+after the server-directed wait, generation stops instead of repeating
+minute-long retries. Accepted pairs remain in the checkpoint. Check the
+project's active limits in AI Studio, then rerun after the relevant reset or
+after enabling billing. Checkpoint pair IDs keep the historical `gemini-`
+prefix regardless of provider, so runs resume across provider switches.
+
+Use `--model` to select another model from the active provider, or
+`--pairs 10` with a separate `--data-dir` and `--state` for a small pipeline
+trial. Existing dataset files are not replaced unless `--replace` is explicit.
 
 ## Train and export
 

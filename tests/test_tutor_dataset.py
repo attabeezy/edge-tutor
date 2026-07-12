@@ -104,16 +104,20 @@ def test_generator_reads_dotenv_without_exposing_or_exporting_it(tmp_path, monke
     generator = load_module("tutor_generator_env", TRAINING_DIR / "generate_data.py")
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "# local secret\nGEMINI_API_KEY='test-secret'\n",
+        "# local secrets\nGEMINI_API_KEY='test-secret'\nDEEPSEEK_API_KEY='ds-secret'\n",
         encoding="utf-8",
     )
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
 
-    key, source = generator.resolve_api_key(env_file)
-
-    assert key == "test-secret"
-    assert source == str(env_file)
-    assert "GEMINI_API_KEY" not in __import__("os").environ
+    for variable, expected in (
+        ("GEMINI_API_KEY", "test-secret"),
+        ("DEEPSEEK_API_KEY", "ds-secret"),
+    ):
+        key, source = generator.resolve_api_key(env_file, variable)
+        assert key == expected
+        assert source == str(env_file)
+        assert variable not in __import__("os").environ
 
 
 def test_generator_extracts_gemini_retry_delay():
@@ -128,6 +132,14 @@ def test_generator_extracts_gemini_retry_delay():
     )
 
     assert delay == 29.121402504
+
+
+def test_generator_deepseek_strips_optional_json_fences():
+    generator = load_module("tutor_generator_deepseek", TRAINING_DIR / "generate_data.py")
+
+    strip = generator.DeepSeekClient._strip_fences
+    assert strip('```json\n{"accept": true}\n```') == '{"accept": true}'
+    assert strip('{"accept": true}') == '{"accept": true}'
 
 
 def test_colab_notebook_has_expected_handoff_sections():
