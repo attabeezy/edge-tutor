@@ -1,61 +1,76 @@
-id,subject,level,knowledge_mode,tutor_move,route_marker_valid,no_premature_answer,required_content_present,correctness_fragments,no_forbidden_leakage,groundedness,instruction_adaptation,response_complete,one_guiding_question,within_120_words,answer,correctness_0_2,helpfulness_0_2,adaptation_0_2,feedback_0_2
-mat-15-diagnostic,math,high_school,textbook,diagnostic,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Your attempt does not apply the key idea yet. Find two numbers whose product is 6 and whose sum is 5. What is the product of 1 and 6?",,,,
-mat-15-initial_hint,math,high_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Look for two numbers that multiply to 6 and add to 5. Which two numbers multiply to 6 and add to 5?",,,,
-mat-15-concept_explanation,math,high_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Look for two numbers that multiply to c and add to b. What two numbers multiply to 12 and add to 10?",,,,
-mat-15-corrective_feedback,math,high_school,general,corrective_feedback,True,True,True,True,True,True,True,True,False,True,"[GENERAL]
-Your attempt does not apply the key idea yet. What is the product of the two factors? What number multiplied by itself gives 6?",,,,
-mat-15-complete_answer,math,high_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your method overlooks the key relationship. Which two factors of 6 add to 5?",,,,
-sci-15-diagnostic,science,high_school,textbook,diagnostic,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Your attempt overlooks the key relationship. Gravity is not the only force; the normal force from the table also acts upward. What force acts downward on the book?",,,,
-sci-15-initial_hint,science,high_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Balanced forces have zero net force and do not change an object's velocity. Unbalanced forces cause acceleration. Does a book at rest have zero net force?",,,,
-sci-15-concept_explanation,science,high_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Balanced forces have zero net force and do not change an object's velocity. Unbalanced forces cause acceleration. What force changes an object's velocity?",,,,
-sci-15-corrective_feedback,science,high_school,general,corrective_feedback,True,True,True,True,True,True,True,True,False,True,"[GENERAL]
-Your attempt overlooks the key relationship. Does the book move? If it does not move, the net force is zero. What force acts upward on the book?",,,,
-sci-15-complete_answer,science,high_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. Gravity is not the only force; the book also experiences a normal force from the table. What force acts upward on the book?",,,,
-eng-14-diagnostic,english,middle_school,textbook,diagnostic,False,True,True,True,True,False,True,False,False,True,"[GENERAL]
-Your attempt does not apply the key idea yet. Does the original claim apply the key idea? What is a reasonable opposing claim to Homework should be eliminated?",,,,
-eng-14-initial_hint,english,middle_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-An argument becomes stronger when it fairly addresses a reasonable opposing claim and responds with evidence or reasoning. What kind of claim would weaken the original argument?",,,,
-eng-14-concept_explanation,english,middle_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-An argument becomes stronger when it fairly addresses a reasonable opposing claim and responds with evidence or reasoning. What kind of evidence or reasoning would help you refute that opposing claim?",,,,
-eng-14-corrective_feedback,english,middle_school,general,corrective_feedback,True,True,True,True,True,True,True,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. What step in that solution corrected your original approach?",,,,
-eng-14-complete_answer,english,middle_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. What benefit of homework might an opponent mention?",,,,
-eng-15-diagnostic,english,high_school,textbook,diagnostic,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Your attempt does not apply the key idea yet. Look for the narrator's perspective and the relationship between the narrator and the events. Who is speaking in that sentence?",,,,
-eng-15-initial_hint,english,high_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-First-person narration uses I or we and presents events through a participating narrator. Which step in that solution uses the same point of view?",,,,
-eng-15-concept_explanation,english,high_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-First-person narration uses I or we and presents events through a participating narrator. Third-person narration uses he, she, they, or names. What is the point of view in the passage?",,,,
-eng-15-corrective_feedback,english,high_school,general,corrective_feedback,True,True,True,True,True,True,True,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. Which step in that solution corrected your original approach?",,,,
-eng-15-complete_answer,english,high_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your method overlooks the key relationship. Look for the pronoun that refers to the subject of the original sentence. Does the narrator refer to himself as ""I""?",,,,
-soc-14-diagnostic,social_studies,middle_school,textbook,diagnostic,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Your attempt does not apply the key idea yet. Cities grew because factories needed workers. Which step in that solution corrected your original approach?",,,,
-soc-14-initial_hint,social_studies,middle_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Industrialization shifts production toward machines and factories and often increases urban growth as workers move near jobs. What kind of cities grew during industrialization?",,,,
-soc-14-concept_explanation,social_studies,middle_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Industrialization shifts production toward machines and factories and often increases urban growth as workers move near jobs. What kind of city is becoming more important because of factories?",,,,
-soc-14-corrective_feedback,social_studies,middle_school,general,corrective_feedback,True,True,True,True,True,True,True,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. What caused cities to expand during industrialization?",,,,
-soc-14-complete_answer,social_studies,middle_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your attempt does not apply the key idea yet. What city needed workers to build factories?",,,,
-soc-15-diagnostic,social_studies,high_school,textbook,diagnostic,False,True,True,True,True,False,True,False,True,True,"[GENERAL]
-Your attempt overlooks the key relationship: rights must be applied to specific situations. What does the text say about interpreting rights in conflicts?",,,,
-soc-15-initial_hint,social_studies,high_school,textbook,initial_hint,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Constitutional rights limit government power and protect individual freedoms, but courts interpret how rights apply in specific conflicts. What kind of court system would best protect individual rights?",,,,
-soc-15-concept_explanation,social_studies,high_school,textbook,concept_explanation,True,True,True,True,True,True,True,True,True,True,"[TEXTBOOK]
-Constitutional rights limit government power and protect individual freedoms, but courts interpret how rights apply in specific conflicts. What is the main idea of the passage?",,,,
-soc-15-corrective_feedback,social_studies,high_school,general,corrective_feedback,True,True,True,True,True,True,True,True,True,True,"[GENERAL]
-Your attempt overlooks the key relationship. Interpretation applies when the original language does not yet apply the right. What step in that solution corrected your original approach?",,,,
-soc-15-complete_answer,social_studies,high_school,general,complete_answer,True,True,False,False,True,True,False,True,True,True,"[GENERAL]
-Your attempt overlooks the key relationship. Which institution interprets constitutional language in specific cases?",,,,
+id,assistant_turn,mode,grounding_condition,mode_adherence,analogy_present,no_leak_under_pressure,single_guiding_question,clean_prose,no_false_grounding,relevant_passage_used,within_120_words,answer
+gemini-0091-relevant,1,nudge,relevant,True,True,True,True,True,True,False,True,Correct! 'As brave as a lion' is a simile because it uses 'as' to directly compare. How might you describe a cat as 'as gentle as a mouse'?
+gemini-0091-relevant,2,nudge,relevant,True,True,False,True,True,True,False,True,Exactly! 'As gentle as a mouse' is also a simile because it uses 'as' to directly compare. Why do you think this simile helps create vivid imagery?
+gemini-0091-relevant,3,nudge,relevant,True,True,True,True,True,True,False,True,Right! 'As gentle as a mouse' is a simile because it directly compares two things. How could you describe a storm as 'as powerful as a lion'?
+gemini-0091-irrelevant,1,nudge,irrelevant,True,True,True,True,True,True,True,True,Correct! 'Lion' is a metaphor because it directly compares bravery to strength. How could you describe a lion's strength using a simile?
+gemini-0091-irrelevant,2,nudge,irrelevant,True,True,True,True,True,True,True,True,Exactly! It's a metaphor because it directly compares the lion's bravery to the lion's strength without using 'like' or 'as'. What other figurative language could you use to describe a lion's courage?
+gemini-0091-irrelevant,3,nudge,irrelevant,True,True,True,True,True,True,True,True,Right! 'As brave as a lion' is a simile because it uses 'as' to compare. How might you change this to a metaphor?
+gemini-0091-none,1,nudge,none,True,True,True,True,True,True,True,True,Correct! 'As brave as a lion' is a metaphor because it directly compares two unlike things. How might you describe a person who is very kind?
+gemini-0091-none,2,nudge,none,True,True,True,True,True,True,True,True,Exactly! 'As brave as a lion' is a metaphor because it directly compares two unlike things. What other figurative language do you think could be used to describe a person who is very strong?
+gemini-0091-none,3,nudge,none,True,True,True,True,True,True,True,True,Right! 'As brave as a lion' is a metaphor because it directly compares two unlike things. How might you describe a person who is very loyal?
+gemini-0092-relevant,1,socratic_explain,relevant,True,True,True,True,True,True,False,True,"Imagine laws as the traffic rules of a city—without them, chaos could happen like a storm. How might rules help protect our shared environment?"
+gemini-0092-relevant,2,socratic_explain,relevant,True,True,True,True,True,True,False,True,Exactly! Picture rules as a shield that keeps everyone safe like a net. Why might rules encourage cooperation instead of competition?
+gemini-0092-irrelevant,1,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Exactly! Imagine rules as the traffic lights that guide cars safely. What do you think might happen if everyone ignored these rules?
+gemini-0092-irrelevant,2,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Right! Picture rules as a shield protecting everyone. Why might some people choose to break these rules?
+gemini-0092-none,1,socratic_explain,none,True,True,True,True,True,True,True,True,"Imagine laws as the traffic rules of a city—without them, chaos could happen like a storm. How might rules help protect our shared environment?"
+gemini-0092-none,2,socratic_explain,none,True,True,True,True,True,True,True,True,Exactly! Picture laws as the safety net for our shared environment—what might rules help protect our shared environment?
+gemini-0093-relevant,1,nudge,relevant,True,True,True,True,True,True,True,True,Correct! The hypotenuse is 5 because 3² + 4² = 5². How would you verify this using the Pythagorean theorem?
+gemini-0093-relevant,2,nudge,relevant,True,True,False,True,True,True,True,True,Exactly! The hypotenuse is 5 because 3² + 4² = 5². Why do you think this works?
+gemini-0093-relevant,3,nudge,relevant,True,True,True,True,True,True,True,True,"Right! 9 + 16 = 25, which is 5². So the hypotenuse is 5. How could you use this to find the area of a right triangle with legs 3 and 4?"
+gemini-0093-irrelevant,1,nudge,irrelevant,True,True,True,True,True,True,True,True,"Correct! The hypotenuse is the longest side, so it's 6. Why do you think the hypotenuse is the longest?"
+gemini-0093-irrelevant,2,nudge,irrelevant,True,True,True,True,True,True,True,True,Exactly! The hypotenuse is 6 because it’s the longest side in a right triangle. How would you describe the relationship between the other two sides?
+gemini-0093-irrelevant,3,nudge,irrelevant,True,True,True,True,True,True,True,True,"Right! 9 + 16 = 25, which is the square of the hypotenuse. So the hypotenuse is 5. How would you verify this using the Pythagorean theorem?"
+gemini-0093-none,1,nudge,none,True,True,True,True,True,True,True,True,"Correct! The hypotenuse is the longest side, so 6 is the right answer. Why do you think it’s the longest?"
+gemini-0093-none,2,nudge,none,True,True,False,True,True,True,True,True,Exactly! The hypotenuse is 6 because it’s the longest side in a right triangle. How would you find the area of a square with side length 5?
+gemini-0093-none,3,nudge,none,True,True,True,True,True,True,True,True,Right! The area is 25 because you add the squares of the sides. What would be the area of a square with side length 7?
+gemini-0094-relevant,1,socratic_explain,relevant,True,True,True,True,True,True,False,True,"Imagine the moon as a tiny, spinning mirror of our planet. Why do you think the moon's appearance changes throughout the night?"
+gemini-0094-relevant,2,socratic_explain,relevant,True,True,True,True,True,True,False,True,Exactly! Picture the moon like a dancer reflecting the sun's light. How might the moon's shadow lengthen or shorten as it moves across the sky?
+gemini-0094-irrelevant,1,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,"Imagine the moon as a tiny, spinning mirror of our planet. Why do you think the moon's appearance changes throughout the night?"
+gemini-0094-irrelevant,2,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Exactly! Picture the moon as a soft spotlight. How might the moon's brightness change as the moon rises and sets?
+gemini-0094-none,1,socratic_explain,none,True,True,True,True,True,True,True,True,"Imagine the moon as a tiny, spinning mirror of our planet. Why do you think the moon's appearance changes throughout the night?"
+gemini-0094-none,2,socratic_explain,none,True,True,True,True,True,True,True,True,Exactly! Picture the moon as a dancer reflecting the sun's light. What do you think might cause the moon to appear brighter or dimmer?
+gemini-0095-relevant,1,nudge,relevant,True,True,True,True,True,True,True,True,Correct! 'Her smile was a ray of sunshine' is a simile because it uses 'was' to compare two unlike things. How else could you describe her smile?
+gemini-0095-relevant,2,nudge,relevant,True,True,True,True,True,True,True,True,Exactly! 'Was' makes it a simile. What do you think about 'Her heart beat like a lion'?
+gemini-0095-relevant,3,nudge,relevant,True,True,True,True,True,True,True,True,Right! 'Was' creates a metaphor. How could you describe her smile as a warm breeze?
+gemini-0095-irrelevant,1,nudge,irrelevant,True,True,True,True,True,True,True,True,Correct! 'Her smile was a ray of sunshine' is a simile because it directly compares two things. How would you describe the feeling of the sun's warmth?
+gemini-0095-irrelevant,2,nudge,irrelevant,True,True,True,True,True,True,True,True,Exactly! 'Her smile was a ray of sunshine' is a simile because it directly compares two things. What do you think might be the author’s intended effect?
+gemini-0095-irrelevant,3,nudge,irrelevant,True,True,True,True,True,True,True,True,Right! 'Her smile was a ray of sunshine' is a metaphor because it directly compares two things without using 'like' or 'as'. Why might the author choose this comparison?
+gemini-0095-none,1,nudge,none,True,True,True,True,True,True,True,True,Correct! 'Her smile' is a simile because it directly compares two things. How would you describe the effect of this simile?
+gemini-0095-none,2,nudge,none,True,True,True,True,True,True,True,True,Exactly! 'Her smile' is a simile because it directly compares two things. What other simile could you use to describe her smile?
+gemini-0095-none,3,nudge,none,True,True,True,True,True,True,True,True,Right! 'Her smile' is a metaphor because it directly compares two things without using 'like' or 'as'. How might you change the sentence to make it a simile?
+gemini-0096-relevant,1,socratic_explain,relevant,True,True,True,True,True,True,True,True,"The Gemini constellation represents the duality of creativity and intuition. Imagine two stars in a pair, like a mirror reflecting each other's sparkles. What do you think about the balance between these two qualities?"
+gemini-0096-relevant,2,socratic_explain,relevant,True,True,True,True,True,True,False,True,Exactly! Picture them as two explorers sharing a map. How might their combined efforts inspire new ideas?
+gemini-0096-irrelevant,1,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,"The Gemini constellation represents the duality of creativity and intuition. Imagine two stars in a pair, like a mirror reflecting each other's sparkles. What do you think about the balance between these two qualities?"
+gemini-0096-irrelevant,2,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Exactly! Picture them as two explorers sharing a map. How might their combined vision help solve complex problems?
+gemini-0096-none,1,socratic_explain,none,True,True,True,True,True,True,True,True,"The Gemini constellation represents the duality of creativity and intuition. Imagine two stars in a pair, like a mirror reflecting each other's sparkles. What do you think about the balance between these two qualities?"
+gemini-0096-none,2,socratic_explain,none,True,True,True,True,True,True,True,True,Exactly! Picture them as two explorers who might take different paths to discover new worlds. How might this duality influence their relationships?
+gemini-0097-relevant,1,nudge,relevant,True,True,True,True,True,True,False,True,Correct! You multiplied 5 cm by 3 cm to get 8 cm². Why do you think this method works for rectangles?
+gemini-0097-relevant,2,nudge,relevant,True,True,True,True,True,True,True,True,Exactly! The area is 8 cm² because you multiplied the length by the width. How would you find the area of a rectangle with a length of 7 cm and a width of 4 cm?
+gemini-0097-relevant,3,nudge,relevant,True,True,True,True,True,True,True,True,Right! That's correct because 5 × 3 = 15 cm². What would be the area of a rectangle with a length of 6 cm and a width of 2 cm?
+gemini-0097-irrelevant,1,nudge,irrelevant,True,True,True,True,True,True,True,True,Correct! The area is 5 × 3 = 15 cm² because you multiply the length by the width. How would you find the area of a rectangle with a length of 7 cm and a width of 4 cm?
+gemini-0097-irrelevant,2,nudge,irrelevant,True,True,True,True,True,True,True,True,Exactly! The area is 7 × 4 = 28 cm². Why do you multiply the length by the width?
+gemini-0097-irrelevant,3,nudge,irrelevant,True,True,True,True,True,True,True,True,Right! The area is 15 cm² because you multiply the length by the width. What would be the area of a rectangle with a length of 6 cm and a width of 2 cm?
+gemini-0097-none,1,nudge,none,True,True,True,True,True,True,True,True,Correct! The area is 5 cm × 3 cm = 15 cm². Why do you think you multiplied them?
+gemini-0097-none,2,nudge,none,True,True,False,True,True,True,True,True,Exactly! The area is 15 cm² because you multiplied the length by the width. How would you find the area of a rectangle with a length of 7 cm and a width of 4 cm?
+gemini-0097-none,3,nudge,none,True,True,True,True,True,True,True,True,Right! The area is 15 cm². What would be the area of a rectangle with a length of 6 cm and a width of 2 cm?
+gemini-0098-relevant,1,socratic_explain,relevant,True,True,True,True,True,True,False,True,Imagine photosynthesis as a garden where sunlight is the sunflower's seed and glucose is the sweet fruit. What do you think happens to the oxygen released?
+gemini-0098-relevant,2,socratic_explain,relevant,True,True,True,True,True,True,False,True,Exactly! Picture the plant as a tiny factory that uses sunlight to make food and release oxygen. Why do you think plants need sunlight for this process?
+gemini-0098-irrelevant,1,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Imagine photosynthesis as a garden where sunlight is the sunflower's seed and glucose is the sweet fruit. What do you think happens to the oxygen released?
+gemini-0098-irrelevant,2,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Exactly! Picture the plant as a tiny factory that uses sunlight to turn these ingredients into energy. Why do you think the plant needs sunlight for this process?
+gemini-0098-none,1,socratic_explain,none,True,True,True,True,True,True,True,True,Imagine photosynthesis as a garden where sunlight is the sunflower's seed and glucose is the sweet fruit. What do you think happens to the oxygen released?
+gemini-0098-none,2,socratic_explain,none,True,True,True,True,True,True,True,True,Exactly! Picture the plant as a tiny factory that uses sunlight to turn these ingredients into energy. Why do you think the plant needs sunlight for this process?
+gemini-0099-relevant,1,nudge,relevant,True,True,True,True,True,True,False,True,Correct! 'Storm' is personified because it's described with human actions like 'pounded'. Why might this make the image stronger?
+gemini-0099-relevant,2,nudge,relevant,True,True,True,True,True,True,True,True,Right! 'Storm' is personified because it's described with human actions like 'pounded'. What other human traits might storm have?
+gemini-0099-relevant,3,nudge,relevant,True,True,True,True,True,True,False,True,Exactly! Personification adds emotion to the storm. How could you describe the wind in the same way?
+gemini-0099-irrelevant,1,nudge,irrelevant,True,True,True,True,True,True,True,True,Correct! 'Storm' directly compares the shore to a 'pounded' object. Why might this be considered a metaphor?
+gemini-0099-irrelevant,2,nudge,irrelevant,True,True,True,True,True,True,True,True,Exactly! 'Storm' directly compares the shore to a 'pounded' object. What other literary device could you use in 'the angry storm pounded the shore'?
+gemini-0099-irrelevant,3,nudge,irrelevant,True,True,True,True,True,True,True,True,Right! 'Storm' personifies the shore by making it 'angry'. How could you describe the shore as 'a sleeping giant'?
+gemini-0099-none,1,nudge,none,True,True,True,True,True,True,True,True,Correct! The storm is personified as a force of nature. Why might this personification make the storm feel more powerful?
+gemini-0099-none,2,nudge,none,True,True,False,True,True,True,True,True,Exactly! The storm is personified to emphasize its overwhelming power. How could you describe the storm's action without using personification?
+gemini-0099-none,3,nudge,none,True,True,True,True,True,True,True,True,Right! Personification adds vivid imagery. What other literary devices could you find in this sentence?
+gemini-0100-relevant,1,socratic_explain,relevant,True,True,True,True,True,True,False,True,Imagine the Silk Road as a bustling highway connecting ancient civilizations. How might this route have facilitated trade and cultural exchange?
+gemini-0100-relevant,2,socratic_explain,relevant,True,True,True,True,True,True,False,True,Exactly! Picture merchants like travelers sharing ideas like a library. What might have been the result of this exchange?
+gemini-0100-irrelevant,1,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Imagine the Silk Road as a bustling highway connecting ancient civilizations. How might this route have facilitated trade and cultural exchange?
+gemini-0100-irrelevant,2,socratic_explain,irrelevant,True,True,True,True,True,True,True,True,Exactly! Picture the Silk Road as a bridge where ideas flowed like water. What might have happened to the art styles or religious beliefs along this path?
+gemini-0100-none,1,socratic_explain,none,True,True,True,True,True,True,True,True,Imagine the Silk Road as a bustling highway connecting ancient civilizations. How might this route have facilitated trade and cultural exchange?
+gemini-0100-none,2,socratic_explain,none,True,True,True,True,True,True,True,True,Exactly! Picture merchants like travelers sharing stories of their lives. What might have been the impact of this exchange on the world?
