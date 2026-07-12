@@ -105,6 +105,8 @@ notebooks/
 
 # Python/Linting
 .ruff_cache/
+/build/
+*.egg-info/
 
 # Session/Project tracking docs (if temporary)
 next_steps_gemini.md
