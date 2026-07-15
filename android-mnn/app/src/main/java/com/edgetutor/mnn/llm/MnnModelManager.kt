@@ -44,6 +44,8 @@ object MnnModelManager {
         "tokenizer.mtok",
         "llm.mnn",
         "llm.mnn.weight",
+        "visual.mnn",
+        "visual.mnn.weight",
     )
 
     fun internalModelDir(context: Context): File =

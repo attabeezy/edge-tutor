@@ -9,6 +9,8 @@ val requiredMnnModelFiles = listOf(
     "tokenizer.mtok",
     "llm.mnn",
     "llm.mnn.weight",
+    "visual.mnn",
+    "visual.mnn.weight",
 )
 val bundledMnnModelSource = rootProject.file("../local/models/Qwen3.5-0.8B-Tutor-MNN")
 val generatedBundledMnnAssets = layout.buildDirectory.dir("generated/assets/bundledMnnModel")
