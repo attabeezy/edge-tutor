@@ -1,8 +1,6 @@
 package com.edgetutor.mnn.viewmodel
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PromptPolicyTest {
@@ -12,12 +10,5 @@ class PromptPolicyTest {
             listOf("2x800", "2x500", "1x800", "1x500"),
             PromptBudgetPolicy.BENCHMARK_POLICIES.map { it.id },
         )
-    }
-
-    @Test
-    fun generalAnswerDetectionUsesInternalRoute() {
-        assertTrue(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.GENERAL))
-        assertTrue(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.FALLBACK_GENERAL))
-        assertFalse(AnswerAttributionPolicy.isGeneralKnowledgeAnswer(QueryRoute.TEXTBOOK))
     }
 }

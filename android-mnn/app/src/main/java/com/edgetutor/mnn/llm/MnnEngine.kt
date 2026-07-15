@@ -166,7 +166,7 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
                 ensureSessionReady()
                 if (warmUpDone.get()) return@withContext
                 generateInternal(
-                    prompt      = WARM_UP_PROMPT,
+                    messages    = listOf("system" to SYSTEM_PROMPT, "user" to WARM_UP_PROMPT),
                     source      = "warm_up",
                     logMetrics  = true,
                     onToken     = {},
@@ -180,13 +180,19 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
         prompt: String,
         onToken: (String) -> Unit,
     ): GenerationResult =
+        generateMeasuredMessages(listOf("system" to SYSTEM_PROMPT, "user" to prompt), onToken)
+
+    override suspend fun generateMeasuredMessages(
+        messages: List<Pair<String, String>>,
+        onToken: (String) -> Unit,
+    ): GenerationResult =
         withGenerateLock("query") {
             cancelRequested.set(false)
             initNativeModel()
             withContext(Dispatchers.IO) {
                 ensureSessionReady()
                 generateInternal(
-                    prompt     = prompt,
+                    messages   = messages,
                     source     = "query",
                     logMetrics = true,
                     onToken    = onToken,
@@ -226,15 +232,20 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
         onChunk: (GenerationChunk) -> Boolean,
     ): ChatGenerationResult {
         enforceThinkingDisabled(sessionPtr)
-        val prompt = messages.joinToString("\n") { message ->
-            message.content.joinToString("\n") {
+        val roleMessages = messages.map { message ->
+            val role = when (message.role) {
+                ChatRole.SYSTEM -> "system"
+                ChatRole.USER -> "user"
+                ChatRole.ASSISTANT -> "assistant"
+            }
+            role to message.content.joinToString("\n") {
                 when (it) {
                     is ChatContentPart.Text -> it.value
                     is ChatContentPart.Image -> "<img>${it.localPath}</img>"
                 }
             }
         }
-        val result = generateMeasured(prompt) { onChunk(GenerationChunk(answerDelta = it)) }
+        val result = generateMeasuredMessages(roleMessages) { onChunk(GenerationChunk(answerDelta = it)) }
         return ChatGenerationResult(
             answer = result.text,
             thinking = result.thinking,
@@ -294,7 +305,7 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
     }
 
     private fun generateInternal(
-        prompt: String,
+        messages: List<Pair<String, String>>,
         source: String,
         logMetrics: Boolean,
         onToken: (String) -> Unit,
@@ -305,14 +316,14 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
         val startNs = System.nanoTime()
         var firstTokenLogged = false
         var visibleTtftMs = -1L
-        val safePrompt = PromptSanitizer.sanitize(prompt)
-        if (safePrompt.changed) {
+        val sanitized = messages.map { (role, content) -> role to PromptSanitizer.sanitize(content) }
+        if (sanitized.any { (_, result) -> result.changed }) {
             EdgeTutorPerf.log(
                 "llm_prompt_sanitization",
                 "source"            to source,
-                "sanitized_chars"   to safePrompt.value.length,
-                "replacement_count" to safePrompt.replacementCount,
-                "dropped_count"     to safePrompt.droppedCount,
+                "sanitized_chars"   to sanitized.sumOf { (_, result) -> result.value.length },
+                "replacement_count" to sanitized.sumOf { (_, result) -> result.replacementCount },
+                "dropped_count"     to sanitized.sumOf { (_, result) -> result.droppedCount },
             )
         }
 
@@ -352,9 +363,14 @@ class MnnEngine(private val context: Context) : LlmEngine, ChatSessionEngine {
                 }
                 stopped   // return true to stop native generation when we hit a stop sequence
             }
-        val imageMatch = Regex("<img>([^<]+)</img>").find(safePrompt.value)
-        val roles = arrayOf("system", "user")
-        val contents = arrayOf(SYSTEM_PROMPT, safePrompt.value.replace(Regex("<img>[^<]+</img>"), "<img>image_0</img>"))
+        val imageTag = Regex("<img>([^<]+)</img>")
+        // Vision inputs only ever arrive on the current (last) user turn.
+        val imageMatch = sanitized.lastOrNull { (role, _) -> role == "user" }
+            ?.let { (_, result) -> imageTag.find(result.value) }
+        val roles = sanitized.map { (role, _) -> role }.toTypedArray()
+        val contents = sanitized.map { (_, result) ->
+            result.value.replace(imageTag, "<img>image_0</img>")
+        }.toTypedArray()
         val metrics = if (imageMatch != null) {
             val path = imageMatch.groupValues[1]
             val bitmap = BitmapFactory.decodeFile(path)

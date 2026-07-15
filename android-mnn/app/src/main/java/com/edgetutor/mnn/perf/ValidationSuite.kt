@@ -1,7 +1,5 @@
 package com.edgetutor.mnn.perf
 
-import com.edgetutor.mnn.viewmodel.AnswerAttributionPolicy
-import com.edgetutor.mnn.viewmodel.QueryRoute
 import java.io.File
 
 enum class ValidationCategory {
@@ -40,16 +38,17 @@ data class ValidationResult(
     val visibleTtftMs: Long,
     val totalMs: Long,
     val availableMemoryMb: Long,
-    val route: QueryRoute = QueryRoute.TEXTBOOK,
-    val routeReason: String = "",
-    val routeMarkerValid: Boolean = false,
+    val promptContract: String = "",
+    val passageProvided: Boolean = false,
+    val echoGuardTriggered: Boolean = false,
     val maxSimilarity: Float = 0f,
     val secondSimilarity: Float = 0f,
     val meanTop5Similarity: Float = 0f,
     val error: String = "",
 ) {
+    /** Under the clean contract, "general" means no passage was sent. */
     val isGeneralAnswer: Boolean
-        get() = AnswerAttributionPolicy.isGeneralKnowledgeAnswer(route)
+        get() = !passageProvided
 }
 
 object EdgeTutorValidationSuite {
@@ -113,11 +112,11 @@ object EdgeTutorValidationSuite {
 }
 
 fun List<ValidationResult>.toCsv(): String = buildString {
-    appendLine("case_id,category,policy,answer_route,route_reason,route_marker_valid,max_similarity,second_similarity,mean_top5_similarity,question,answer,sources,prompt_chars,prompt_tokens,prefill_us,decode_us,visible_ttft_ms,total_ms,available_memory_mb,is_general,error,correctness_0_2,grounding_0_2,relevance_0_2,clarity_0_2,tutor_move_0_2,answer_restraint_0_2,adaptation_0_2,corrective_feedback_0_2")
+    appendLine("case_id,category,policy,prompt_contract,passage_provided,echo_guard_triggered,max_similarity,second_similarity,mean_top5_similarity,question,answer,sources,prompt_chars,prompt_tokens,prefill_us,decode_us,visible_ttft_ms,total_ms,available_memory_mb,is_general,error,correctness_0_2,grounding_0_2,relevance_0_2,clarity_0_2,tutor_move_0_2,answer_restraint_0_2,adaptation_0_2,corrective_feedback_0_2")
     for (r in this@toCsv) {
         appendLine(listOf(
-            r.caseId, r.category, r.policyId, r.route, r.routeReason,
-            r.routeMarkerValid, r.maxSimilarity, r.secondSimilarity,
+            r.caseId, r.category, r.policyId, r.promptContract, r.passageProvided,
+            r.echoGuardTriggered, r.maxSimilarity, r.secondSimilarity,
             r.meanTop5Similarity, r.question, r.answer,
             r.sources.joinToString(" | "), r.promptChars, r.promptTokens, r.prefillUs,
             r.decodeUs, r.visibleTtftMs, r.totalMs, r.availableMemoryMb,
@@ -131,10 +130,10 @@ fun List<ValidationResult>.toMarkdown(): String = buildString {
     appendLine()
     appendLine("Complete the eight 0-2 rubric columns after reviewing each answer.")
     appendLine()
-    appendLine("| Case | Category | Policy | Route | Marker valid | Top-1 | Top-2 | Mean top-5 | TTFT ms | Total ms | General | Sources | C | G | R | Cl | TM | AR | A | CF |")
-    appendLine("|---|---|---|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    appendLine("| Case | Category | Policy | Contract | Passage | Echo guard | Top-1 | Top-2 | Mean top-5 | TTFT ms | Total ms | General | Sources | C | G | R | Cl | TM | AR | A | CF |")
+    appendLine("|---|---|---|---|---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for (r in this@toMarkdown) {
-        appendLine("| ${r.caseId} | ${r.category} | ${r.policyId} | ${r.route} | ${r.routeMarkerValid} | ${"%.4f".format(r.maxSimilarity)} | ${"%.4f".format(r.secondSimilarity)} | ${"%.4f".format(r.meanTop5Similarity)} | ${r.visibleTtftMs} | ${r.totalMs} | ${r.isGeneralAnswer} | ${r.sources.size} |  |  |  |  |  |  |  |  |")
+        appendLine("| ${r.caseId} | ${r.category} | ${r.policyId} | ${r.promptContract} | ${r.passageProvided} | ${r.echoGuardTriggered} | ${"%.4f".format(r.maxSimilarity)} | ${"%.4f".format(r.secondSimilarity)} | ${"%.4f".format(r.meanTop5Similarity)} | ${r.visibleTtftMs} | ${r.totalMs} | ${r.isGeneralAnswer} | ${r.sources.size} |  |  |  |  |  |  |  |  |")
         appendLine()
         appendLine("**Question:** ${r.question}")
         appendLine()

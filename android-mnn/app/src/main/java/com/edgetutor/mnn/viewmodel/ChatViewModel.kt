@@ -92,9 +92,9 @@ data class QueryExecutionResult(
     val visibleTtftMs: Long,
     val totalMs: Long,
     val availableMemoryMb: Long,
-    val route: QueryRoute,
-    val routeReason: String,
-    val routeMarkerValid: Boolean,
+    val promptContract: String,
+    val passageProvided: Boolean,
+    val echoGuardTriggered: Boolean,
     val maxSimilarity: Float,
     val secondSimilarity: Float,
     val meanTop5Similarity: Float,
@@ -196,7 +196,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         private const val EMBEDDER_CLOSE_DELAY_MS     = 30_000L
         private const val RETRIEVAL_CANDIDATE_K       = 5
         private const val MAX_FOLLOWUP_CONTEXT_CHARS  = 180
-        private const val MAX_ANSWER_CONTEXT_CHARS    = 250
 
         private val STOPWORDS = setOf(
             "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
@@ -432,8 +431,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             val docId           = activeDoc?.id ?: -1L
             val thinkingEnabled = _thinkingEnabled.value
             var shouldPersistThinkingDuration = false
-            var activeRoute: QueryRoute? = null
-            var activeRouteReason = "not_available"
             _thinkingUiState.value = ThinkingUiState.Active
             val priorMessages = _messages.value
             val sessionId = _activeSessionId.value
@@ -525,11 +522,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val app = getApplication<Application>()
                 val retrievalQuestion = buildRetrievalQuestion(effectiveQuestion, priorMessages)
-                val conversationContext = if (isFollowUpQuestion(effectiveQuestion)) {
-                    buildConversationContext(priorMessages)
-                } else {
-                    ""
-                }
 
                 // 1. Embed the query.
                 val emb = embedder ?: Embedder(app).also { it.warmUp(); embedder = it }
@@ -554,7 +546,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     "doc_id"                   to docId,
                     "used_followup_context"    to (retrievalQuestion != question),
                     "retrieval_query_chars"    to retrievalQuestion.length,
-                    "conversation_context_chars" to conversationContext.length,
                 )
 
                 // 2. Retrieve candidate chunks.
@@ -565,25 +556,32 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 val retrievalSearchMs = EdgeTutorPerf.elapsedMs(retrievalStartNs)
                 EdgeTutorPerf.log("query_stage_timing", "doc_id" to docId, "retrieval_search_ms" to retrievalSearchMs)
 
-                // 3. Select context and build prompt.
+                // 3. Select context and build the clean-contract message list.
                 val promptBuildStartNs = System.nanoTime()
                 val contextSelection = selectContext(searchResults, promptBudgetPolicy)
                 val sanitizedQuestion = PromptSanitizer.sanitize(effectiveQuestion)
                 val rawContextText    = contextSelection.keptChunks.joinToString("\n\n") { (_, chunk) -> chunk }
                 val sanitizedContext  = PromptSanitizer.sanitize(rawContextText)
-                val prompt = buildRoutedPrompt(
-                    passages = sanitizedContext.value,
-                    conversationContext = PromptSanitizer.sanitize(conversationContext).value,
+                val passageProvided   = sanitizedContext.value.isNotBlank()
+                val history = TutorPromptContract.buildHistory(priorMessages)
+                val currentTurn = TutorPromptContract.buildCurrentUserTurn(
+                    passage = sanitizedContext.value,
                     question = sanitizedQuestion.value,
-                    wantsWorkedExample = wantsWorkedExample(effectiveQuestion),
                 )
-                val sanitizedPrompt = PromptSanitizer.sanitize(prompt)
+                val promptMessages =
+                    listOf("system" to TutorPromptContract.ACTIVE_SYSTEM_PROMPT) +
+                        history +
+                        listOf("user" to currentTurn)
+                val promptChars  = promptMessages.sumOf { (_, content) -> content.length }
+                val historyChars = history.sumOf { (_, content) -> content.length }
                 val promptBuildMs   = EdgeTutorPerf.elapsedMs(promptBuildStartNs)
                 EdgeTutorPerf.log("query_stage_timing", "doc_id" to docId, "prompt_build_ms" to promptBuildMs)
                 EdgeTutorPerf.log(
                     "query_route",
                     "doc_id"       to docId,
-                    "answer_route" to "PENDING_MODEL_MARKER",
+                    "answer_route" to "NONE_CLEAN_CONTRACT",
+                    "prompt_contract" to TutorPromptContract.PROMPT_CONTRACT_ID,
+                    "passage_provided" to passageProvided,
                     "max_sim"      to contextSelection.maxSimilarity,
                     "second_sim" to contextSelection.droppedScores.firstOrNull(),
                     "mean_top5_sim" to (
@@ -594,6 +592,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     "prompt_metrics",
                     "doc_id"                    to docId,
                     "prompt_policy"             to promptBudgetPolicy.id,
+                    "prompt_contract"           to TutorPromptContract.PROMPT_CONTRACT_ID,
                     "retrieved_k"               to contextSelection.retrievedCount,
                     "kept_k"                    to contextSelection.keptChunks.size,
                     "max_sim"                   to contextSelection.maxSimilarity,
@@ -601,14 +600,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     "dropped_sim_scores"        to formatScores(contextSelection.droppedScores),
                     "context_char_cap"          to contextSelection.contextCharCap,
                     "final_context_chars"       to contextSelection.finalContextChars,
-                    "prompt_chars"              to sanitizedPrompt.value.length,
-                    "estimated_prompt_tokens"   to estimatePromptTokens(sanitizedPrompt.value),
-                    "answer_route"              to "PENDING_MODEL_MARKER",
+                    "prompt_chars"              to promptChars,
+                    "estimated_prompt_tokens"   to estimatePromptTokens(promptChars),
+                    "history_messages"          to history.size,
+                    "history_chars"             to historyChars,
+                    "wants_worked_example"      to wantsWorkedExample(effectiveQuestion),
+                    "answer_route"              to "NONE_CLEAN_CONTRACT",
                 )
 
                 val sourceExcerpts =
                     contextSelection.keptChunks.map { (_, chunk) -> chunk.take(120) + "." }
-                val routeParser = AnswerRouteParser()
+                // Sources reflect what was sent to the model: a passage was
+                // injected into the current turn. Similarity stays telemetry.
+                if (passageProvided) {
+                    updateAssistant { it.copy(sources = sourceExcerpts) }
+                }
                 val tokenBuf = StringBuilder()
                 var firstTokenFlushed = false
                 var uiVisibleTtftLogged = false
@@ -629,21 +635,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             "ui_visible_ttft_ms" to EdgeTutorPerf.elapsedMs(queryStartNs),
                             "source"             to source,
                         )
-                    }
-                }
-                fun applyResolvedRoute() {
-                    val route = routeParser.route ?: return
-                    activeRoute = route
-                    activeRouteReason =
-                        if (routeParser.markerValid) "model_route_marker"
-                        else "invalid_or_missing_route_marker"
-                    val list = _messages.value.toMutableList()
-                    val last = list.lastOrNull() ?: return
-                    if (last.role == Role.ASSISTANT) {
-                        list[list.lastIndex] = last.copy(
-                            sources = if (route == QueryRoute.TEXTBOOK) sourceExcerpts else emptyList(),
-                        )
-                        _messages.value = list
                     }
                 }
                 var flushJob: Job? = viewModelScope.launch(Dispatchers.Main) {
@@ -676,21 +667,21 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     }
                     mnnEngine.setThinkingEnabled(thinkingEnabled)
-                    val inferencePrompt = if (imagePath != null) {
-                        "${sanitizedPrompt.value}\n<img>$imagePath</img>"
-                    } else sanitizedPrompt.value
-                    val generation = llm.generateMeasured(inferencePrompt) { token ->
-                        val parsed = routeParser.consume(token)
-                        if (parsed.routeResolvedNow) applyResolvedRoute()
-                        if (parsed.visibleText.isEmpty()) return@generateMeasured
+                    val currentTurnWithImage = if (imagePath != null) {
+                        "$currentTurn\n<img>$imagePath</img>"
+                    } else currentTurn
+                    val inferenceMessages =
+                        promptMessages.dropLast(1) + ("user" to currentTurnWithImage)
+                    val generation = llm.generateMeasuredMessages(inferenceMessages) { token ->
+                        if (token.isEmpty()) return@generateMeasuredMessages
                         val immediateChunk = synchronized(tokenBuf) {
-                            if (!firstTokenFlushed && parsed.visibleText.isNotBlank()) {
+                            if (!firstTokenFlushed && token.isNotBlank()) {
                                 firstTokenFlushed = true
-                                val chunk = tokenBuf.toString() + parsed.visibleText
+                                val chunk = tokenBuf.toString() + token
                                 tokenBuf.clear()
                                 chunk
                             } else {
-                                tokenBuf.append(parsed.visibleText)
+                                tokenBuf.append(token)
                                 null
                             }
                         }
@@ -698,20 +689,31 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             flushAssistantChunk(immediateChunk, "first_token_flush")
                         }
                     }
-                    val finalRouteChunk = routeParser.finish()
-                    if (finalRouteChunk.routeResolvedNow) applyResolvedRoute()
-                    synchronized(tokenBuf) { tokenBuf.append(finalRouteChunk.visibleText) }
                     val finalVisibleChunk = synchronized(tokenBuf) {
                         val chunk = tokenBuf.toString()
                         tokenBuf.clear()
                         chunk
                     }
                     if (finalVisibleChunk.isNotEmpty()) {
-                        flushAssistantChunk(finalVisibleChunk, "route_final_flush")
+                        flushAssistantChunk(finalVisibleChunk, "final_stream_flush")
                     }
+                    var echoGuardTriggered = false
                     val streamedAssistant = _messages.value.lastOrNull { it.role == Role.ASSISTANT }
                     if (streamedAssistant != null) {
-                        val cleanedText = AnswerRouteParser.cleanVisibleAnswer(streamedAssistant.text)
+                        val echoPattern = InstructionEchoGuard.detect(streamedAssistant.text)
+                        val cleanedText = if (echoPattern != null) {
+                            echoGuardTriggered = true
+                            EdgeTutorPerf.log(
+                                "echo_guard",
+                                "doc_id" to docId,
+                                "triggered" to true,
+                                "pattern" to echoPattern,
+                                "original_chars" to streamedAssistant.text.length,
+                            )
+                            InstructionEchoGuard.recoveryText()
+                        } else {
+                            InstructionEchoGuard.cleanAnswer(streamedAssistant.text)
+                        }
                         if (cleanedText != streamedAssistant.text) {
                             _messages.value = _messages.value.dropLast(1) +
                                 _messages.value.last().copy(text = cleanedText)
@@ -727,16 +729,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         question = effectiveQuestion,
                         answer = assistant?.text.orEmpty(),
                         sources = assistant?.sources.orEmpty(),
-                        promptChars = sanitizedPrompt.value.length,
+                        promptChars = promptChars,
                         promptTokens = generation.metrics.promptTokens,
                         prefillUs = generation.metrics.prefillUs,
                         decodeUs = generation.metrics.decodeUs,
                         visibleTtftMs = uiVisibleTtftMs,
                         totalMs = EdgeTutorPerf.elapsedMs(queryStartNs),
                         availableMemoryMb = getAvailableMemoryMB(),
-                        route = routeParser.route ?: QueryRoute.FALLBACK_GENERAL,
-                        routeReason = activeRouteReason,
-                        routeMarkerValid = routeParser.markerValid,
+                        promptContract = TutorPromptContract.PROMPT_CONTRACT_ID,
+                        passageProvided = passageProvided,
+                        echoGuardTriggered = echoGuardTriggered,
                         maxSimilarity = contextSelection.maxSimilarity,
                         secondSimilarity = (
                             contextSelection.keptScores + contextSelection.droppedScores
@@ -748,9 +750,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     EdgeTutorPerf.log(
                         "query_complete",
                         "doc_id" to docId,
-                        "answer_route" to (routeParser.route?.name ?: "FALLBACK_GENERAL"),
-                        "route_reason" to activeRouteReason,
-                        "route_marker_valid" to routeParser.markerValid,
+                        "answer_route" to "NONE_CLEAN_CONTRACT",
+                        "prompt_contract" to TutorPromptContract.PROMPT_CONTRACT_ID,
+                        "passage_provided" to passageProvided,
+                        "history_messages" to history.size,
+                        "history_chars" to historyChars,
+                        "echo_guard_triggered" to echoGuardTriggered,
                         "max_sim" to contextSelection.maxSimilarity,
                         "ui_visible_ttft_ms" to uiVisibleTtftMs,
                         "total_answer_ms" to EdgeTutorPerf.elapsedMs(queryStartNs),
@@ -821,8 +826,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 EdgeTutorPerf.log(
                     "query_failed",
                     "doc_id" to docId,
-                    "answer_route" to (activeRoute?.name ?: "UNDECIDED"),
-                    "route_reason" to activeRouteReason,
+                    "prompt_contract" to TutorPromptContract.PROMPT_CONTRACT_ID,
                     "elapsed_ms" to EdgeTutorPerf.elapsedMs(queryStartNs),
                     "error_type" to e.javaClass.simpleName,
                     "error_message" to (e.message ?: ""),
@@ -873,9 +877,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         visibleTtftMs = query.visibleTtftMs,
                         totalMs = query.totalMs,
                         availableMemoryMb = query.availableMemoryMb,
-                        route = query.route,
-                        routeReason = query.routeReason,
-                        routeMarkerValid = query.routeMarkerValid,
+                        promptContract = query.promptContract,
+                        passageProvided = query.passageProvided,
+                        echoGuardTriggered = query.echoGuardTriggered,
                         maxSimilarity = query.maxSimilarity,
                         secondSimilarity = query.secondSimilarity,
                         meanTop5Similarity = query.meanTop5Similarity,
@@ -944,9 +948,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                                 visibleTtftMs = query.visibleTtftMs,
                                 totalMs = query.totalMs,
                                 availableMemoryMb = query.availableMemoryMb,
-                                route = query.route,
-                                routeReason = query.routeReason,
-                                routeMarkerValid = query.routeMarkerValid,
+                                promptContract = query.promptContract,
+                                passageProvided = query.passageProvided,
+                                echoGuardTriggered = query.echoGuardTriggered,
                                 maxSimilarity = query.maxSimilarity,
                                 secondSimilarity = query.secondSimilarity,
                                 meanTop5Similarity = query.meanTop5Similarity,
@@ -1006,8 +1010,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val sortedResults = results.sortedByDescending { (_, sim) -> sim }
         val keptCandidates = sortedResults.take(policy.maxKeptChunks)
 
-        val keptEntries = keptCandidates.mapIndexed { index, (entry, _) ->
-            entry to "${index + 1}. ${entry.text.take(policy.maxCharsPerChunk)}"
+        // Raw passage text, matching the trained "Optional study passage" shape.
+        val keptEntries = keptCandidates.map { (entry, _) ->
+            entry to entry.text.take(policy.maxCharsPerChunk)
         }
         val keptIds     = keptCandidates.map { (entry, _) -> entry.id }.toSet()
         val keptScores  = keptCandidates.map { (_, sim) -> sim }
@@ -1041,23 +1046,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             ?.take(MAX_FOLLOWUP_CONTEXT_CHARS)
             ?: return question
         return "$previousUserQuestion $question"
-    }
-
-    private fun buildConversationContext(priorMessages: List<ChatMessage>): String {
-        val groundedAssistantIndex = priorMessages.indexOfLast {
-            it.role == Role.ASSISTANT && it.sources.isNotEmpty()
-        }
-        if (groundedAssistantIndex < 1) return ""
-        val lastAssistant = priorMessages[groundedAssistantIndex]
-        val lastUser = priorMessages
-            .subList(0, groundedAssistantIndex)
-            .lastOrNull { it.role == Role.USER }
-            ?: return ""
-        val sb = StringBuilder("Previous question: ${lastUser.text.take(MAX_FOLLOWUP_CONTEXT_CHARS)}")
-        if (lastAssistant.text.isNotBlank()) {
-            sb.append("\nPrevious answer: ${lastAssistant.text.take(MAX_ANSWER_CONTEXT_CHARS)}")
-        }
-        return sb.toString()
     }
 
     private fun isFollowUpQuestion(question: String): Boolean {
@@ -1100,47 +1088,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // -------------------------------------------------------------------------
-    // Prompt template
-    // -------------------------------------------------------------------------
 
-    private fun buildRoutedPrompt(
-        passages: String,
-        conversationContext: String,
-        question: String,
-        wantsWorkedExample: Boolean,
-    ): String = """
-Decide whether the textbook passage directly supports answering the question.
-Your first output must be exactly one route marker:
-- [TEXTBOOK] if the passage supports the answer. Answer using the passage.
-- [GENERAL] if it does not. Answer from general knowledge.
-Never output both markers. Put the answer immediately after the marker.
-Do not mention or explain the route, and never say that the answer is general or from general knowledge.
-
-TEXTBOOK PASSAGE:
-$passages
-
-${if (conversationContext.isBlank()) "" else "PREVIOUS GROUNDED EXCHANGE:\n$conversationContext\n"}
-
-${answerInstruction(wantsWorkedExample)}
-Question: $question
-""".trimIndent()
-
-    private fun answerInstruction(wantsWorkedExample: Boolean): String =
-        if (wantsWorkedExample) {
-            "The student explicitly requested a worked example. Explain it step by step, then ask " +
-                "one short check-for-understanding question. " +
-                "Write the answer as plain Markdown prose. Only put actual mathematical formulas in LaTeX " +
-                "(inline \$...\$ or display \$\$...\$\$); never wrap ordinary words or whole sentences in math delimiters."
-        } else {
-            "Tutor the student using one short explanation or hint, then ask one guiding question. " +
-                "Do not immediately solve exercises for them. Write the answer as plain Markdown prose. " +
-                "Only put actual mathematical formulas in LaTeX (inline \$...\$ or display \$\$...\$\$); " +
-                "never wrap ordinary words or whole sentences in math delimiters."
-        }
-
-    // -------------------------------------------------------------------------
-
-    private fun estimatePromptTokens(prompt: String): Int = ceil(prompt.length / 4.0).toInt()
+    private fun estimatePromptTokens(promptChars: Int): Int = ceil(promptChars / 4.0).toInt()
 
     private fun formatScores(scores: List<Float>): String =
         scores.joinToString(",") { "%.4f".format(it) }

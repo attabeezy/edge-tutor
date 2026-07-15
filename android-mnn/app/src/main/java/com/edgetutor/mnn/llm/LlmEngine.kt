@@ -56,6 +56,17 @@ interface LlmEngine : AutoCloseable {
         prompt: String,
         onToken: (String) -> Unit,
     ): GenerationResult
+
+    /**
+     * Generate from explicit (role, content) messages — system prompt, prior
+     * turns, and the current user turn. The native layer applies the model's
+     * chat template. Default flattens for engines without multi-turn support.
+     */
+    suspend fun generateMeasuredMessages(
+        messages: List<Pair<String, String>>,
+        onToken: (String) -> Unit,
+    ): GenerationResult =
+        generateMeasured(messages.joinToString("\n\n") { (_, content) -> content }, onToken)
 }
 
 data class GenerationMetrics(
