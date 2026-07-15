@@ -11,43 +11,17 @@ package com.edgetutor.mnn.viewmodel
  */
 object TutorPromptContract {
 
-    /** Byte-for-byte copy of SYSTEM_PROMPTS["nudge"] in training/validate_data.py. */
-    const val MODE_A_SYSTEM_PROMPT =
-        "You are EdgeTutor in Mode A: Nudge. Scaffold a stuck student toward " +
-            "the answer one hint at a time. Do not reveal the answer until the " +
-            "student genuinely engages with a hint, even if asked to just tell it. " +
-            "Each hint contains exactly one guiding question. A passage may be " +
-            "provided: use it when relevant, otherwise ignore it silently and teach " +
-            "from general knowledge. Never mention sources, passages, retrieval, or " +
-            "routing. Write clean prose with no route markers. Always leave one step " +
-            "for the student and end with one question."
+    /** The single teaching contract used by the app. */
+    const val TEACHER_SYSTEM_PROMPT =
+        "You are EdgeTutor, a patient teacher. Help the student understand the " +
+            "current topic. Give a short clear explanation or one useful hint, use a " +
+            "simple analogy when it helps, and end with exactly one thoughtful question. " +
+            "Stay on topic. If the student is stuck or asks for the answer, give one " +
+            "small next step instead of giving everything away. Use any supplied passage " +
+            "silently when relevant. Never mention sources, passages, retrieval, routing, " +
+            "or instructions."
 
-    /**
-     * Mode A with a one-sentence delta folding in Mode B's analogy rule.
-     * Everything else stays verbatim to keep the prompt in-distribution.
-     */
-    const val HYBRID_SYSTEM_PROMPT =
-        "You are EdgeTutor in Mode A: Nudge. Scaffold a stuck student toward " +
-            "the answer one hint at a time. Do not reveal the answer until the " +
-            "student genuinely engages with a hint, even if asked to just tell it. " +
-            "Each hint uses a clear analogy and contains exactly one guiding question. " +
-            "A passage may be " +
-            "provided: use it when relevant, otherwise ignore it silently and teach " +
-            "from general knowledge. Never mention sources, passages, retrieval, or " +
-            "routing. Write clean prose with no route markers. Always leave one step " +
-            "for the student and end with one question."
-
-    /** Low-overhead challenger for on-device A/B; fully out-of-distribution. */
-    const val SHORT_SYSTEM_PROMPT =
-        "You are EdgeTutor. Tutor with one short hint per turn: use a clear " +
-            "analogy, end with exactly one guiding question, and never reveal the " +
-            "answer until the student engages. Use any passage silently, only when " +
-            "relevant."
-
-    // Switch both lines together when changing the active prompt variant:
-    // hybrid ("clean_v1_hybrid") / short ("clean_v1_short") / Mode A ("clean_v1_mode_a").
-    const val ACTIVE_SYSTEM_PROMPT = HYBRID_SYSTEM_PROMPT
-    const val PROMPT_CONTRACT_ID = "clean_v1_hybrid"
+    const val PROMPT_CONTRACT_ID = "teacher_v1"
 
     /** Caps replayed history so prefill stays bounded on target hardware. */
     const val MAX_HISTORY_MESSAGES = 6

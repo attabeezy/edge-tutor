@@ -569,7 +569,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     question = sanitizedQuestion.value,
                 )
                 val promptMessages =
-                    listOf("system" to TutorPromptContract.ACTIVE_SYSTEM_PROMPT) +
+                    listOf("system" to TutorPromptContract.TEACHER_SYSTEM_PROMPT) +
                         history +
                         listOf("user" to currentTurn)
                 val promptChars  = promptMessages.sumOf { (_, content) -> content.length }

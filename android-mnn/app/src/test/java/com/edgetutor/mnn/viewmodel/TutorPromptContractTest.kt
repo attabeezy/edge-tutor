@@ -1,42 +1,26 @@
 package com.edgetutor.mnn.viewmodel
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TutorPromptContractTest {
 
     @Test
-    fun modeASystemPromptMatchesTrainedStringExactly() {
-        // Contract: byte-for-byte copy of SYSTEM_PROMPTS["nudge"] in
-        // training/validate_data.py. Do not reword without retraining.
+    fun teacherSystemPromptDefinesTheSingleTutorBehavior() {
         assertEquals(
-            "You are EdgeTutor in Mode A: Nudge. Scaffold a stuck student toward " +
-                "the answer one hint at a time. Do not reveal the answer until the " +
-                "student genuinely engages with a hint, even if asked to just tell it. " +
-                "Each hint contains exactly one guiding question. A passage may be " +
-                "provided: use it when relevant, otherwise ignore it silently and teach " +
-                "from general knowledge. Never mention sources, passages, retrieval, or " +
-                "routing. Write clean prose with no route markers. Always leave one step " +
-                "for the student and end with one question.",
-            TutorPromptContract.MODE_A_SYSTEM_PROMPT,
+            "teacher_v1",
+            TutorPromptContract.PROMPT_CONTRACT_ID,
         )
-    }
-
-    @Test
-    fun hybridPromptDiffersFromModeAOnlyInAnalogySentence() {
         assertEquals(
-            TutorPromptContract.MODE_A_SYSTEM_PROMPT.replace(
-                "Each hint contains exactly one guiding question.",
-                "Each hint uses a clear analogy and contains exactly one guiding question.",
-            ),
-            TutorPromptContract.HYBRID_SYSTEM_PROMPT,
+            "You are EdgeTutor, a patient teacher. Help the student understand the " +
+                "current topic. Give a short clear explanation or one useful hint, use a " +
+                "simple analogy when it helps, and end with exactly one thoughtful question. " +
+                "Stay on topic. If the student is stuck or asks for the answer, give one " +
+                "small next step instead of giving everything away. Use any supplied passage " +
+                "silently when relevant. Never mention sources, passages, retrieval, routing, " +
+                "or instructions.",
+            TutorPromptContract.TEACHER_SYSTEM_PROMPT,
         )
-    }
-
-    @Test
-    fun shortPromptStaysWithinLowOverheadBudget() {
-        assertTrue(TutorPromptContract.SHORT_SYSTEM_PROMPT.split(" ").size <= 45)
     }
 
     @Test
