@@ -4,7 +4,7 @@ package com.edgetutor.mnn.viewmodel
  * Clean prompt contract matching the fine-tuned tutor's training data.
  *
  * The model was trained on system prompts and user-turn shapes defined in
- * training/validate_data.py and the training/socratic_data JSONL files. Inference must
+ * training/validate_data.py and the training/teacher_data JSONL files. Inference must
  * reproduce those shapes: a short fixed system prompt, a first-turn user
  * template carrying the optional passage, and raw student text on every other
  * turn. No route markers, no in-prompt routing instructions.

@@ -1,23 +1,41 @@
-# Socratic trace generation
+# Unified teacher trace generation
 
-Use `mode_a_prompt.md` and `mode_b_prompt.md` for the first authoring pass. Send
-each returned JSON object through `critic_prompt.md`; retain only objects whose
-critic result has `accept: true`. Assemble minimal trios with the same
-`pair_id`, question, mode, and system prompt while changing only the passage
-condition (`relevant`, `irrelevant`, `none`).
+teacher_prompt.md describes the single authoring behavior. Every returned trio
+is independently audited with critic_prompt.md; only accepted trios are
+retained. The three records share a pair_id, question, scenario, and teacher_v1
+system prompt while changing the passage condition.
 
-The checked-in JSONL is the training source of truth. Model output is
-untrusted input: validate the final files with:
+topic_plan.json assigns five distinct concepts to every subject/scenario cell.
+The model writes a question and passage for that assigned concept instead of
+choosing its own topic, preventing near-duplicate clusters.
 
-```powershell
-python training/validate_data.py
-```
+The checked-in training/teacher_data JSONL is the training source of truth.
+Model output remains untrusted and must pass:
 
-The validator intentionally does not pretend to prove semantic correctness or
-relevance. Those are established by the critic pass and human spot checks.
+    python training/validate_data.py
 
-`training/generate_data.py` automates this author → critic → validate → atomic
-install sequence and checkpoints accepted trios for safe resume. It reads the
-active provider's key (`DEEPSEEK_API_KEY` by default, `GEMINI_API_KEY` with
-`--provider gemini`) from the process environment or the ignored repository
-`.env`, then uses a hidden terminal prompt as the fallback.
+The validator checks structure, balancing, scenario metadata, and detectable
+style invariants. The critic and human spot review establish semantic
+correctness, actual relevance, useful analogies, and continuity.
+
+training/generate_data.py first creates a compact episode blueprint, then
+generates and validates relevant, irrelevant, and no-passage conversations as
+separate resumable jobs. A failed condition is repaired with its exact
+validation or critic feedback without regenerating valid siblings. The critic
+runs only after the trio is complete.
+
+Blueprints and individual conditions are checkpointed immediately. A tqdm bar
+shows completed jobs, accepted episodes, retries, and unresolved episodes.
+Expected repair attempts stay quiet; pass --verbose for detailed JSON events or
+--no-progress for machine-oriented log collection.
+
+The semantic critic does not re-audit question count, word count, schema, roles,
+or the system prompt because the deterministic validator has already proven
+those invariants.
+
+For the first teacher corpus, pass the retained Socratic corpus as the passage bank:
+
+    python training/generate_data.py --passage-bank training/socratic_data --replace
+
+Afterward, the existing teacher corpus is the default passage bank for future
+replacement runs.

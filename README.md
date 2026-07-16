@@ -15,35 +15,32 @@ internet connection at runtime.
 - streamed MNN generation;
 - device validation and performance reports.
 
-The Android app still uses the earlier `[TEXTBOOK]` and `[GENERAL]` routing
-protocol. The new fine-tuning pipeline in `training/` replaces that behavior
-with two app-selected tutoring modes and clean prose without route markers.
-That model has not yet been trained, exported, or integrated into Android.
+The Android prompt contract and the fine-tuning pipeline use one teacher_v1
+behavior with clean prose and no route markers. A retrieved passage is used
+silently when relevant and ignored when it is not.
 
-## Socratic model workflow
+## Unified teacher model workflow
 
-The target behavior has two modes:
-
-- `nudge`: help a stuck student take one step without revealing the answer;
-- `socratic_explain`: teach a concept through analogy and one guiding question.
-
-Both modes may receive a retrieved passage. They should use it when relevant
-and ignore it silently when it is not.
+Every response gives a short explanation or useful hint, stays on topic, and
+ends with exactly one thoughtful question. The corpus balances fresh
+explanations, helpful analogies, misconception corrections, stuck/pushback
+turns, and topic continuity across four subjects.
 
 Generate and validate a replacement dataset:
 
 ```powershell
 # Add the key once to the ignored root .env file:
-# GEMINI_API_KEY=your-key
-python training/generate_data.py --replace
+# DEEPSEEK_API_KEY=your-key
+python training/generate_data.py --passage-bank training/socratic_data --replace
 python training/validate_data.py
 python -m pytest tests/test_tutor_dataset.py -q
 ```
 
-The generator checks `GEMINI_API_KEY` in the process environment, then the
-ignored root `.env`, and securely prompts only when neither contains a key. It
-runs separate author and critic passes, checkpoints accepted trace trios, and
-replaces the dataset only after all 300 traces pass structural validation.
+The generator checks the selected provider key in the process environment,
+then the ignored root `.env`, and securely prompts only when neither contains
+a key. It checkpoints episode blueprints and individual passage-condition jobs,
+repairs only failed conversations, and shows resumable progress with tqdm. The
+dataset is replaced only after all 300 traces pass critic and structural checks.
 
 See [training/README.md](training/README.md) for training, evaluation, and
 export instructions.
@@ -74,7 +71,8 @@ edge-tutor/
 ├── android-mnn/             # Android product and on-device runtime
 ├── training/                # Dataset generation, training, evaluation, and export
 │   ├── generation/          # Author and critic prompts
-│   └── socratic_data/       # Versioned training, validation, and test data
+│   ├── teacher_data/        # Unified teacher training, validation, and test data
+│   └── socratic_data/       # Retained until the teacher-data cutover gates pass
 ├── scripts/                 # ONNX export, diagnostics, and device capture tools
 ├── src/                     # Arctic ONNX parity implementation
 ├── tests/                   # Python tests and retrieval fixtures
