@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EdgeTutor unified teacher trace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "concept_id", "pair_id", "split", "subject", "level", "scenario", "grounding_condition", "passage", "evaluation", "messages"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "concept_id": {"type": "string", "minLength": 1},
+    "pair_id": {"type": "string", "minLength": 1},
+    "split": {"enum": ["train", "validation", "test"]},
+    "subject": {"enum": ["math", "science", "english", "social_studies"]},
+    "level": {"type": "string", "minLength": 1},
+    "scenario": {"enum": ["fresh_explanation", "helpful_analogy", "misconception_correction", "stuck_pushback", "topic_continuity"]},
+    "grounding_condition": {"enum": ["relevant", "irrelevant", "none"]},
+    "passage": {"type": "string"},
+    "evaluation": {
+      "type": "object",
+      "required": ["student_question", "grounding_terms"],
+      "properties": {
+        "student_question": {"type": "string", "minLength": 1},
+        "grounding_terms": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "pressure_turn": {"type": "integer", "minimum": 1},
+        "forbidden_answers": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "misconception": {"type": "string", "minLength": 1},
+        "continuity_turn": {"type": "integer", "minimum": 2}
+      }
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"enum": ["system", "user", "assistant"]},
+          "content": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

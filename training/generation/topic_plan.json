@@ -1,0 +1,150 @@
+{
+  "math": {
+    "fresh_explanation": [
+      "place value in multi-digit numbers",
+      "equivalent fractions",
+      "ratios and proportional relationships",
+      "slope as rate of change",
+      "probability of a simple event"
+    ],
+    "helpful_analogy": [
+      "division with remainders",
+      "adding fractions with unlike denominators",
+      "negative numbers on a number line",
+      "solving a one-step equation",
+      "the derivative as instantaneous rate of change"
+    ],
+    "misconception_correction": [
+      "multiplying by a fraction less than one",
+      "adding two negative numbers",
+      "the equals sign as a balance",
+      "correlation versus causation in a scatter plot",
+      "a larger denominator does not mean a larger fraction"
+    ],
+    "stuck_pushback": [
+      "order of operations",
+      "finding a percentage of a quantity",
+      "area of a triangle",
+      "the Pythagorean theorem",
+      "factoring a simple quadratic"
+    ],
+    "topic_continuity": [
+      "decimal place value and rounding",
+      "unit rates",
+      "coordinates in four quadrants",
+      "mean versus median",
+      "exponent rules for multiplying like bases"
+    ]
+  },
+  "science": {
+    "fresh_explanation": [
+      "particle model of solids liquids and gases",
+      "balanced and unbalanced forces",
+      "energy transfer by conduction",
+      "cells as the basic unit of life",
+      "weather versus climate"
+    ],
+    "helpful_analogy": [
+      "electric current in a simple circuit",
+      "sound waves and vibration",
+      "DNA carrying genetic instructions",
+      "the water cycle",
+      "plate tectonics"
+    ],
+    "misconception_correction": [
+      "mass versus weight",
+      "plants obtain most of their mass from carbon dioxide",
+      "seasons are caused by Earth's axial tilt",
+      "atoms are mostly empty space",
+      "evolution does not mean individual organisms choose to adapt"
+    ],
+    "stuck_pushback": [
+      "calculating average speed",
+      "predicting forces in a lever",
+      "classifying a chemical versus physical change",
+      "using a food web to predict population effects",
+      "determining moon phases from positions"
+    ],
+    "topic_continuity": [
+      "photosynthesis and cellular respiration",
+      "series and parallel circuits",
+      "reflection and refraction of light",
+      "rock cycle transformations",
+      "natural selection across generations"
+    ]
+  },
+  "english": {
+    "fresh_explanation": [
+      "verbs showing action or state",
+      "similes and metaphors",
+      "the purpose of a thesis statement",
+      "main idea and supporting details",
+      "point of view in narration"
+    ],
+    "helpful_analogy": [
+      "paragraph structure",
+      "transitions connecting ideas",
+      "theme versus plot",
+      "foreshadowing",
+      "editing for sentence clarity"
+    ],
+    "misconception_correction": [
+      "a sentence fragment is not a complete sentence",
+      "the narrator is not always the author",
+      "longer writing is not automatically stronger writing",
+      "rhyme is not required for poetry",
+      "a counterargument does not weaken an essay"
+    ],
+    "stuck_pushback": [
+      "identifying the subject and predicate",
+      "using context clues for an unfamiliar word",
+      "choosing evidence for a claim",
+      "revising a run-on sentence",
+      "distinguishing active and passive voice"
+    ],
+    "topic_continuity": [
+      "character motivation and change",
+      "tone created by word choice",
+      "comparing two sources",
+      "developing a claim across paragraphs",
+      "interpreting figurative language in context"
+    ]
+  },
+  "social_studies": {
+    "fresh_explanation": [
+      "purpose of a constitution",
+      "representative democracy",
+      "map scale",
+      "supply and demand",
+      "primary versus secondary sources"
+    ],
+    "helpful_analogy": [
+      "separation of powers",
+      "checks and balances",
+      "opportunity cost",
+      "cultural diffusion",
+      "federal versus local government"
+    ],
+    "misconception_correction": [
+      "democracy is more than majority rule",
+      "maps are selective representations rather than perfectly neutral",
+      "inflation does not mean every price rises equally",
+      "historical accounts can disagree without one being fabricated",
+      "a country and a nation are not always the same"
+    ],
+    "stuck_pushback": [
+      "reading latitude and longitude",
+      "distinguishing cause and effect in history",
+      "comparing branches of government",
+      "calculating a simple trade balance",
+      "evaluating reliability of a historical source"
+    ],
+    "topic_continuity": [
+      "rights and civic responsibilities",
+      "migration push and pull factors",
+      "industrialization and urbanization",
+      "scarcity influencing economic choices",
+      "how geography shapes settlement"
+    ]
+  }
+}

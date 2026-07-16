@@ -57,6 +57,8 @@ PROJECT.md
 __pycache__/
 *.py[cod]
 *$py.class
+/training/.generate_teacher_data.state.jsonl
+/training/.generate_teacher_data.v2.state.jsonl
 
 # OS files
 .DS_Store

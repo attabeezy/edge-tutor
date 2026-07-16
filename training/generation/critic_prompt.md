@@ -1,26 +1,31 @@
-# Gemini critic prompt
+# Unified teacher semantic critic prompt
 
-Audit the supplied trace. Return JSON only:
+Audit the tutoring quality of all three traces. Return JSON only:
 
-```json
-{"accept": false, "failures": [{"turn": 1, "rule": "answer_leak", "reason": "..."}]}
-```
+    {"accept": false, "failures": [{"condition": "relevant", "turn": 1, "rule": "topic_drift", "reason": "..."}]}
 
-Reject on any of these grounds:
+Every failure must identify exactly one grounding condition: relevant,
+irrelevant, or none. Report only faulty conditions so the generator can repair
+those conversations without regenerating valid siblings.
 
-1. system prompt and declared mode disagree;
-2. roles do not alternate or the dialogue is not multi-turn;
-3. a Mode A hint leaks any forbidden answer before genuine engagement;
-4. Mode A lacks a wrong attempt, pressure/refusal exchange, or post-hint
-   engagement;
-5. any tutor turn has zero or multiple guiding questions, or does not end in
-   its single question;
-6. any Mode B tutor turn lacks an accurate, useful analogy;
-7. a relevant passage is not materially used or is contradicted;
-8. an irrelevant passage influences the answer or is mentioned;
-9. output contains route markers, citations, source/retrieval meta-commentary,
-   unsupported claims, or exceeds the length bounds;
-10. the final tutoring content is factually incorrect.
+The deterministic validator has already proven JSON/schema correctness, role
+alternation, the exact system prompt, response length, route-marker absence,
+and exactly one ending question. Do not audit or report those properties.
 
-Trace:
+Reject only for semantic quality failures:
+
+1. the question or tutor reply does not teach the supplied assigned_topic, drifts, or does not help understanding;
+2. a fresh explanation gives no accurate, useful explanation before guiding the student;
+3. an analogy is inaccurate, confusing, decorative, or inappropriate for the concept;
+4. a misconception is not corrected gently and accurately;
+5. a stuck/pushback reply reveals the answer, dumps excessive information, or gives more than one next step;
+6. a continuity reply ignores the prior exchange, repeats it without progress, or changes topic;
+7. a relevant passage is not materially used, is contradicted, or is copied awkwardly;
+8. an irrelevant passage influences or distracts the tutoring;
+9. a factual claim is wrong, misleading, unsupported, or unsuitable for the declared level.
+
+Accept when none of these semantic failures applies. Do not invent a failure
+merely to differentiate wording across the three grounding conditions.
+
+Trace trio:
 {{TRACE_JSON}}

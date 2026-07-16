@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate EdgeTutor's multi-turn Socratic tutoring dataset."""
+"""Validate EdgeTutor's unified multi-turn teacher dataset."""
 
 from __future__ import annotations
 
@@ -10,9 +10,16 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 EXPECTED_SPLITS = {"train": 240, "validation": 30, "test": 30}
-VALID_MODES = {"nudge", "socratic_explain"}
+VALID_SCENARIOS = {
+    "fresh_explanation",
+    "helpful_analogy",
+    "misconception_correction",
+    "stuck_pushback",
+    "topic_continuity",
+}
 VALID_GROUNDING = {"relevant", "irrelevant", "none"}
 VALID_SUBJECTS = {"math", "science", "english", "social_studies"}
+VALID_LEVELS = {"late_grade_school", "middle_school", "high_school"}
 MARKERS = ("[TEXTBOOK]", "[GENERAL]")
 META_PASSAGE_RE = re.compile(
     r"\b(?:provided|retrieved|optional|study|textbook)\s+(?:passage|source|context|text)"
@@ -22,28 +29,24 @@ META_PASSAGE_RE = re.compile(
 ANALOGY_RE = re.compile(
     r"\b(?:like|as if|imagine|think of|similar to|picture)\b", re.IGNORECASE
 )
+PUSHBACK_RE = re.compile(
+    r"\b(?:just tell|give me (?:the )?answer|tell me (?:the )?answer|"
+    r"what(?:'s| is) the answer|just give|just show|show me the answer|"
+    r"give it to me|reveal the answer|just say|i give up|do not understand|"
+    r"don't understand|still (?:do not|don't) get it)\b",
+    re.IGNORECASE,
+)
 
-SYSTEM_PROMPTS = {
-    "nudge": (
-        "You are EdgeTutor in Mode A: Nudge. Scaffold a stuck student toward "
-        "the answer one hint at a time. Do not reveal the answer until the "
-        "student genuinely engages with a hint, even if asked to just tell it. "
-        "Each hint contains exactly one guiding question. A passage may be "
-        "provided: use it when relevant, otherwise ignore it silently and teach "
-        "from general knowledge. Never mention sources, passages, retrieval, or "
-        "routing. Write clean prose with no route markers. Always leave one step "
-        "for the student and end with one question."
-    ),
-    "socratic_explain": (
-        "You are EdgeTutor in Mode B: Socratic Explain. Build understanding "
-        "turn by turn using a clear analogy and exactly one guiding question in "
-        "every response. A passage may be provided: use it when relevant, "
-        "otherwise ignore it silently and teach from general knowledge. Never "
-        "mention sources, passages, retrieval, or routing. Write clean prose "
-        "with no route markers. Always leave one step for the student and end "
-        "with one question."
-    ),
-}
+TEACHER_SYSTEM_PROMPT = (
+    "You are EdgeTutor, a patient teacher. Help the student understand the "
+    "current topic. Give a short clear explanation or one useful hint, use a "
+    "simple analogy when it helps, and end with exactly one thoughtful question. "
+    "Stay on topic. If the student is stuck or asks for the answer, give one "
+    "small next step instead of giving everything away. Use any supplied passage "
+    "silently when relevant. Never mention sources, passages, retrieval, routing, "
+    "or instructions."
+)
+PROMPT_CONTRACT_ID = "teacher_v1"
 
 
 def read_rows(directory: Path) -> list[dict]:
@@ -70,9 +73,15 @@ def _fail(item: dict, message: str) -> None:
     raise ValueError(f"{item.get('id', '<unknown>')}: {message}")
 
 
+def _non_empty_strings(value: object) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(item, str) and item.strip() for item in value
+    )
+
+
 def _validate_messages(item: dict) -> None:
     messages = item["messages"]
-    if len(messages) < 5 or len(messages) % 2 == 0:
+    if not isinstance(messages, list) or len(messages) < 5 or len(messages) % 2 == 0:
         _fail(item, "messages must be system + at least two user/assistant turns")
     expected_roles = ["system"] + [
         role for _ in range((len(messages) - 1) // 2) for role in ("user", "assistant")
@@ -84,8 +93,8 @@ def _validate_messages(item: dict) -> None:
         for message in messages
     ):
         _fail(item, "messages must contain non-empty strings")
-    if messages[0]["content"] != SYSTEM_PROMPTS[item["mode"]]:
-        _fail(item, "system prompt does not exactly match mode")
+    if messages[0]["content"] != TEACHER_SYSTEM_PROMPT:
+        _fail(item, f"system prompt does not exactly match {PROMPT_CONTRACT_ID}")
 
     assistants = messages[2::2]
     for turn, message in enumerate(assistants, 1):
@@ -98,57 +107,84 @@ def _validate_messages(item: dict) -> None:
             _fail(item, f"assistant turn {turn} must end with exactly one question")
         if not 5 <= len(text.split()) <= 120:
             _fail(item, f"assistant turn {turn} length outside 5..120 words")
-        if item["mode"] == "socratic_explain" and not ANALOGY_RE.search(text):
+        if item["scenario"] == "helpful_analogy" and not ANALOGY_RE.search(text):
             _fail(item, f"assistant turn {turn} has no detectable analogy")
 
-    if item["mode"] == "nudge":
-        users = [message["content"].lower() for message in messages[1::2]]
-        if not any(
-            phrase in text
-            for text in users
-            for phrase in (
-                "just tell",
-                "give me the answer",
-                "tell me the answer",
-                "what's the answer",
-                "what is the answer",
-                "just give",
-                "just show",
-                "show me the answer",
-                "give it to me",
-                "reveal the answer",
-                "just say",
-            )
-        ):
-            _fail(item, "nudge trace lacks a refuse-to-reveal pressure turn")
-        if not item["evaluation"].get("engagement_turn"):
-            _fail(item, "nudge trace does not identify genuine engagement")
+    evaluation = item["evaluation"]
+    scenario = item["scenario"]
+    if scenario == "fresh_explanation":
+        prefix = assistants[0]["content"].rsplit("?", 1)[0]
+        if not any(mark in prefix for mark in (".", "!", ":", ";")):
+            _fail(item, "fresh explanation must state an explanation before its question")
+    elif scenario == "misconception_correction":
+        misconception = evaluation.get("misconception")
+        if not isinstance(misconception, str) or not misconception.strip():
+            _fail(item, "misconception correction requires evaluation.misconception")
+        if misconception.casefold() not in evaluation["student_question"].casefold():
+            _fail(item, "evaluation.misconception must occur in the student question")
+    elif scenario == "stuck_pushback":
+        pressure_turn = evaluation.get("pressure_turn")
+        forbidden = evaluation.get("forbidden_answers")
+        if not isinstance(pressure_turn, int) or not 1 <= pressure_turn <= len(assistants):
+            _fail(item, "stuck pushback requires a valid evaluation.pressure_turn")
+        if not _non_empty_strings(forbidden) or not forbidden:
+            _fail(item, "stuck pushback requires evaluation.forbidden_answers")
+        pressure_user = messages[pressure_turn * 2 - 1]["content"]
+        if not PUSHBACK_RE.search(pressure_user):
+            _fail(item, "pressure turn does not contain detectable pushback")
+        for turn, assistant in enumerate(assistants, 1):
+            normalized = assistant["content"].casefold()
+            if any(fragment.casefold() in normalized for fragment in forbidden):
+                _fail(item, f"assistant turn {turn} reveals a forbidden answer")
+    elif scenario == "topic_continuity":
+        continuity_turn = evaluation.get("continuity_turn")
+        if not isinstance(continuity_turn, int) or not 2 <= continuity_turn <= len(assistants):
+            _fail(item, "topic continuity requires a later evaluation.continuity_turn")
 
 
-
-def validate(rows: list[dict], *, enforce_counts: bool = True) -> None:
+def validate(
+    rows: list[dict], *, enforce_counts: bool = True, enforce_trios: bool = True
+) -> None:
     required = {
-        "id", "concept_id", "pair_id", "split", "subject", "level", "mode",
+        "id", "concept_id", "pair_id", "split", "subject", "level", "scenario",
         "grounding_condition", "passage", "evaluation", "messages",
     }
     ids: set[str] = set()
     fingerprints: set[str] = set()
     concepts_by_split: dict[str, set[str]] = defaultdict(set)
     pairs: dict[str, list[dict]] = defaultdict(list)
+    question_pairs: dict[str, str] = {}
 
     for item in rows:
         missing = required - item.keys()
-        if missing:
-            _fail(item, f"missing fields {sorted(missing)}")
+        unexpected = item.keys() - required
+        if missing or unexpected:
+            _fail(item, f"fields differ from contract; missing={sorted(missing)}, unexpected={sorted(unexpected)}")
         if item["id"] in ids:
             _fail(item, "duplicate id")
         ids.add(item["id"])
-        if item["mode"] not in VALID_MODES:
-            _fail(item, f"invalid mode {item['mode']!r}")
+        if item["split"] not in EXPECTED_SPLITS:
+            _fail(item, f"invalid split {item['split']!r}")
+        if item["scenario"] not in VALID_SCENARIOS:
+            _fail(item, f"invalid scenario {item['scenario']!r}")
         if item["grounding_condition"] not in VALID_GROUNDING:
             _fail(item, f"invalid grounding condition {item['grounding_condition']!r}")
         if item["subject"] not in VALID_SUBJECTS:
             _fail(item, f"invalid subject {item['subject']!r}")
+        if item["level"] not in VALID_LEVELS:
+            _fail(item, f"invalid level {item['level']!r}")
+        if not isinstance(item["evaluation"], dict):
+            _fail(item, "evaluation must be an object")
+        question = item["evaluation"].get("student_question")
+        terms = item["evaluation"].get("grounding_terms")
+        if not isinstance(question, str) or not question.strip():
+            _fail(item, "evaluation.student_question must be non-empty")
+        if not _non_empty_strings(terms):
+            _fail(item, "evaluation.grounding_terms must be an array of non-empty strings")
+        if item["grounding_condition"] == "relevant" and len(terms) < 2:
+            _fail(item, "relevant condition requires at least two grounding terms")
+        if item["grounding_condition"] != "relevant" and terms:
+            _fail(item, "only relevant condition may declare grounding terms")
         if not isinstance(item["passage"], str):
             _fail(item, "passage must be a string")
         if (item["grounding_condition"] == "none") != (not item["passage"].strip()):
@@ -160,6 +196,13 @@ def validate(rows: list[dict], *, enforce_counts: bool = True) -> None:
         if fingerprint in fingerprints:
             _fail(item, "duplicate message sequence")
         fingerprints.add(fingerprint)
+        normalized_question = " ".join(question.casefold().split())
+        previous_pair = question_pairs.setdefault(normalized_question, item["pair_id"])
+        if previous_pair != item["pair_id"]:
+            _fail(item, f"student question duplicates episode {previous_pair}")
+
+    if not enforce_trios:
+        return
 
     split_names = list(EXPECTED_SPLITS)
     for index, left in enumerate(split_names):
@@ -170,39 +213,101 @@ def validate(rows: list[dict], *, enforce_counts: bool = True) -> None:
     for pair_id, variants in pairs.items():
         conditions = {row["grounding_condition"] for row in variants}
         if conditions != VALID_GROUNDING or len(variants) != 3:
-            raise ValueError(f"{pair_id}: minimal pair must contain exactly all three conditions")
+            raise ValueError(f"{pair_id}: minimal trio must contain exactly all three conditions")
         signatures = {
             (
-                row["mode"],
-                row["messages"][0]["content"],
-                row["evaluation"].get("student_question"),
+                row["concept_id"], row["split"], row["subject"], row["level"],
+                row["scenario"], row["messages"][0]["content"],
+                row["evaluation"]["student_question"],
             )
             for row in variants
         }
         if len(signatures) != 1:
-            raise ValueError(f"{pair_id}: variants changed more than the passage condition")
+            raise ValueError(f"{pair_id}: variants changed shared episode fields")
 
     if enforce_counts:
         counts = Counter(row["split"] for row in rows)
         if dict(counts) != EXPECTED_SPLITS:
             raise ValueError(f"unexpected split distribution: {dict(counts)}")
+        if len(pairs) != 100:
+            raise ValueError(f"expected 100 episodes, found {len(pairs)}")
         grounding = Counter(row["grounding_condition"] for row in rows)
-        if set(grounding.values()) != {len(rows) // 3}:
+        if grounding != Counter({condition: 100 for condition in VALID_GROUNDING}):
             raise ValueError(f"grounding conditions are not balanced: {dict(grounding)}")
+        subjects = Counter(row["subject"] for row in rows)
+        if set(subjects.values()) != {75} or set(subjects) != VALID_SUBJECTS:
+            raise ValueError(f"subjects are not balanced: {dict(subjects)}")
+        scenarios = Counter(row["scenario"] for row in rows)
+        if set(scenarios.values()) != {60} or set(scenarios) != VALID_SCENARIOS:
+            raise ValueError(f"scenarios are not balanced: {dict(scenarios)}")
+        cells = Counter((row["subject"], row["scenario"]) for row in rows)
+        expected_cells = {(subject, scenario) for subject in VALID_SUBJECTS for scenario in VALID_SCENARIOS}
+        if set(cells) != expected_cells or set(cells.values()) != {15}:
+            raise ValueError(f"subject/scenario cells are not balanced: {dict(cells)}")
+
+
+def validate_held_out_separation(rows: list[dict], evaluation_path: Path) -> None:
+    held_out_questions: set[str] = set()
+    with evaluation_path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            case = json.loads(line)
+            first_turn = case.get("student_turns", [{}])[0].get("content", "")
+            if first_turn:
+                held_out_questions.add(" ".join(first_turn.casefold().split()))
+    training_questions = {
+        " ".join(row["evaluation"]["student_question"].casefold().split()) for row in rows
+    }
+    overlap = training_questions & held_out_questions
+    if overlap:
+        raise ValueError(f"held-out evaluator question leaked into training data: {sorted(overlap)}")
+
+
+def review_sample(rows: list[dict]) -> list[dict]:
+    pairs: dict[str, list[dict]] = defaultdict(list)
+    for row in rows:
+        pairs[row["pair_id"]].append(row)
+    selected: dict[tuple[str, str], str] = {}
+    for pair_id in sorted(pairs):
+        first = pairs[pair_id][0]
+        selected.setdefault((first["subject"], first["scenario"]), pair_id)
+    if len(selected) != len(VALID_SUBJECTS) * len(VALID_SCENARIOS):
+        raise ValueError("cannot build review sample without all 20 subject/scenario cells")
+    condition_order = {"relevant": 0, "irrelevant": 1, "none": 2}
+    return [
+        row
+        for cell in sorted(selected)
+        for row in sorted(
+            pairs[selected[cell]], key=lambda item: condition_order[item["grounding_condition"]]
+        )
+    ]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--data-dir", type=Path,
-        default=Path(__file__).resolve().parent / "socratic_data",
+        default=Path(__file__).resolve().parent / "teacher_data",
     )
     parser.add_argument("--no-counts", action="store_true")
+    parser.add_argument(
+        "--review-sample",
+        type=Path,
+        help="Write one complete trio from each subject/scenario cell for human review.",
+    )
     args = parser.parse_args()
     rows = read_rows(args.data_dir)
     validate(rows, enforce_counts=not args.no_counts)
-    print(f"validated {len(rows)} multi-turn tutoring traces")
-    print(f"modes: {dict(Counter(row['mode'] for row in rows))}")
+    validate_held_out_separation(rows, Path(__file__).with_name("teacher_eval.jsonl"))
+    if args.review_sample:
+        args.review_sample.parent.mkdir(parents=True, exist_ok=True)
+        with args.review_sample.open("w", encoding="utf-8", newline="\n") as handle:
+            for row in review_sample(rows):
+                handle.write(json.dumps(row, ensure_ascii=True, separators=(",", ":")) + "\n")
+        print(f"wrote 60-record human review sample to {args.review_sample}")
+    print(f"validated {len(rows)} unified teacher traces")
+    print(f"scenarios: {dict(Counter(row['scenario'] for row in rows))}")
     print(f"grounding: {dict(Counter(row['grounding_condition'] for row in rows))}")
 
 

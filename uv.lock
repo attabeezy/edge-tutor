@@ -78,6 +78,7 @@ dependencies = [
     { name = "numpy" },
     { name = "onnxruntime" },
     { name = "pypdf" },
+    { name = "tqdm" },
 ]
 
 [package.optional-dependencies]
@@ -110,6 +111,7 @@ requires-dist = [
     { name = "safetensors", marker = "extra == 'training'" },
     { name = "torch", marker = "extra == 'export'", specifier = "==2.10.0" },
     { name = "torch", marker = "extra == 'training'", specifier = "==2.10.0" },
+    { name = "tqdm", specifier = ">=4.67,<5" },
     { name = "transformers", marker = "extra == 'export'", specifier = "==4.57.6" },
     { name = "transformers", marker = "extra == 'training'", specifier = "==4.57.6" },
 ]
