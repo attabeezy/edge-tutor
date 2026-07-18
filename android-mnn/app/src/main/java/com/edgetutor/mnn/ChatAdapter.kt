@@ -75,7 +75,15 @@ class ChatAdapter : ListAdapter<ChatMessage, RecyclerView.ViewHolder>(Diff) {
                 ?: terminalStatus.orEmpty()
             message.isVisible = item.text.isNotEmpty()
             if (item.text.isNotEmpty()) {
-                markwon.setMarkdown(message, markdownForRender(item.text, item.completionState == "streaming"))
+                if (item.completionState == "streaming") {
+                    // The ViewModel already batches token updates, but rendering each
+                    // batch through Markwon plus EdgeTutor's Markdown/LaTex recovery
+                    // reparses the whole growing answer on the main thread. Keep the
+                    // stream lightweight and apply rich formatting on completion.
+                    message.text = item.text
+                } else {
+                    markwon.setMarkdown(message, markdownForRender(item.text, streaming = false))
+                }
             } else {
                 message.text = ""
             }

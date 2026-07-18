@@ -8,6 +8,8 @@
 #include <unordered_map>
 #include <functional>
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <vector>
 
 #include "llm/llm.hpp"
@@ -21,7 +23,24 @@ using namespace MNN::Transformer;
 
 namespace {
 constexpr int WARM_UP_MAX_NEW_TOKENS = 8;
-constexpr int NORMAL_MAX_NEW_TOKENS = 192;
+constexpr int DEFAULT_MAX_NEW_TOKENS = 2048;
+
+// Mirrors MNN Chat: the selected model package owns the generation limit.
+// The bridge decodes one token at a time for streaming, so MNN's config limit
+// must be read explicitly rather than replaced with an app-specific constant.
+int configuredMaxNewTokens(Llm* llm) {
+    if (!llm) return DEFAULT_MAX_NEW_TOKENS;
+    const std::string config = llm->dump_config();
+    const std::string key = "\"max_new_tokens\"";
+    const auto keyPos = config.find(key);
+    if (keyPos == std::string::npos) return DEFAULT_MAX_NEW_TOKENS;
+    const auto colonPos = config.find(':', keyPos + key.size());
+    if (colonPos == std::string::npos) return DEFAULT_MAX_NEW_TOKENS;
+    const char* value = config.c_str() + colonPos + 1;
+    while (*value && std::isspace(static_cast<unsigned char>(*value))) ++value;
+    const long parsed = std::strtol(value, nullptr, 10);
+    return parsed > 0 && parsed <= INT32_MAX ? static_cast<int>(parsed) : DEFAULT_MAX_NEW_TOKENS;
+}
 }
 
 static void restoreAndroidSteppingStatusIfNeeded(Llm* llm) {
@@ -311,7 +330,8 @@ Java_com_edgetutor_mnn_llm_MnnNativeBridge_submitMessages(JNIEnv* env, jclass,
     llm->response(messages, &output, "<eop>", 0);
     restoreAndroidSteppingStatusIfNeeded(llm);
     int generated = 0;
-    while (!callback.isStopped() && !callback.isEop() && generated < NORMAL_MAX_NEW_TOKENS) {
+    const int maxNewTokens = configuredMaxNewTokens(llm);
+    while (!callback.isStopped() && !callback.isEop() && generated < maxNewTokens) {
         llm->generate(1);
         ++generated;
         restoreAndroidSteppingStatusIfNeeded(llm);
@@ -385,7 +405,8 @@ Java_com_edgetutor_mnn_llm_MnnNativeBridge_submitMessagesWithImage(
     llm->response(prompt, &output, "<eop>", 0);
     restoreAndroidSteppingStatusIfNeeded(llm);
     int generated = 0;
-    while (!callback.isStopped() && !callback.isEop() && generated < NORMAL_MAX_NEW_TOKENS) {
+    const int maxNewTokens = configuredMaxNewTokens(llm);
+    while (!callback.isStopped() && !callback.isEop() && generated < maxNewTokens) {
         llm->generate(1);
         ++generated;
         restoreAndroidSteppingStatusIfNeeded(llm);

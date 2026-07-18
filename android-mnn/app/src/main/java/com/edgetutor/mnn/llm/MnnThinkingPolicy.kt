@@ -4,7 +4,7 @@ import com.google.gson.JsonParser
 
 object MnnThinkingPolicy {
     const val disabledConfigJson =
-        """{"jinja":{"context":{"enable_thinking":false}}}"""
+        """{"temperature":0.6,"jinja":{"context":{"enable_thinking":false}}}"""
 
     const val enabledConfigJson =
         """{"jinja":{"context":{"enable_thinking":true}}}"""
