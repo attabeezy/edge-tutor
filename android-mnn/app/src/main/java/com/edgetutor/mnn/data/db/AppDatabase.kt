@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DocumentEntity::class, MessageEntity::class, ChatSessionEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -29,7 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "edgetutor_mnn.db",   // separate DB from the ltk variant
             )
-                .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build().also { INSTANCE = it }
         }
 
@@ -107,6 +107,55 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_documentId` ON `messages` (`documentId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_messages_sessionId` ON `messages` (`sessionId`)")
+            }
+        }
+
+        /** Allows general chats to exist without an imported textbook. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `messages` RENAME TO `messages_old`")
+                db.execSQL("ALTER TABLE `chat_sessions` RENAME TO `chat_sessions_old`")
+                db.execSQL(
+                    """CREATE TABLE `chat_sessions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `documentId` INTEGER,
+                        `title` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )""".trimIndent(),
+                )
+                db.execSQL("INSERT INTO `chat_sessions` (`id`, `documentId`, `title`, `createdAt`, `updatedAt`) SELECT `id`, `documentId`, `title`, `createdAt`, `updatedAt` FROM `chat_sessions_old`")
+                db.execSQL("CREATE INDEX `index_chat_sessions_documentId` ON `chat_sessions` (`documentId`)")
+                db.execSQL(
+                    """CREATE TABLE `messages` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `documentId` INTEGER,
+                        `sessionId` INTEGER NOT NULL,
+                        `role` TEXT NOT NULL,
+                        `text` TEXT NOT NULL,
+                        `thinking` TEXT,
+                        `imagePath` TEXT,
+                        `sourcesJson` TEXT NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        `completionState` TEXT NOT NULL,
+                        `thinkingEnabled` INTEGER NOT NULL,
+                        `promptTokens` INTEGER NOT NULL,
+                        `answerTokens` INTEGER NOT NULL,
+                        `thinkingTokens` INTEGER NOT NULL,
+                        `prefillUs` INTEGER NOT NULL,
+                        `decodeUs` INTEGER NOT NULL,
+                        `ttftMs` INTEGER NOT NULL,
+                        `thinkingDurationMs` INTEGER NOT NULL,
+                        FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`sessionId`) REFERENCES `chat_sessions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )""".trimIndent(),
+                )
+                db.execSQL("INSERT INTO `messages` SELECT * FROM `messages_old`")
+                db.execSQL("CREATE INDEX `index_messages_documentId` ON `messages` (`documentId`)")
+                db.execSQL("CREATE INDEX `index_messages_sessionId` ON `messages` (`sessionId`)")
+                db.execSQL("DROP TABLE `messages_old`")
+                db.execSQL("DROP TABLE `chat_sessions_old`")
             }
         }
     }

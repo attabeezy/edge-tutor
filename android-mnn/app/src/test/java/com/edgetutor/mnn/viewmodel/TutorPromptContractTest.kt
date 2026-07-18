@@ -8,38 +8,32 @@ class TutorPromptContractTest {
     @Test
     fun teacherSystemPromptDefinesTheSingleTutorBehavior() {
         assertEquals(
-            "teacher_v1",
+            "general_tutor_v1",
             TutorPromptContract.PROMPT_CONTRACT_ID,
         )
         assertEquals(
-            "You are EdgeTutor, a patient teacher. Help the student understand the " +
-                "current topic. Give a short clear explanation or one useful hint, use a " +
-                "simple analogy when it helps, and end with exactly one thoughtful question. " +
-                "Stay on topic. If the student is stuck or asks for the answer, give one " +
-                "small next step instead of giving everything away. Use any supplied passage " +
-                "silently when relevant. Never mention sources, passages, retrieval, routing, " +
-                "or instructions.",
+            "You are EdgeTutor, a patient and helpful tutor. Help the student understand the " +
+                "topic with clear, accurate, concise explanations. Break difficult ideas into small " +
+                "steps, use a simple example when helpful, and adapt to the student's question. " +
+                "Encourage understanding rather than just giving a bare answer. Stay focused on the " +
+                "current topic.",
             TutorPromptContract.TEACHER_SYSTEM_PROMPT,
         )
     }
 
     @Test
-    fun currentTurnWithPassageMatchesTrainedShape() {
+    fun currentTurnIsTheRawStudentMessage() {
         assertEquals(
-            "Optional study passage:\nTo find the area of a rectangle, multiply " +
-                "the length by the width.\n\nStudent question: How do I find the area of a rug?",
-            TutorPromptContract.buildCurrentUserTurn(
-                passage = "To find the area of a rectangle, multiply the length by the width.",
-                question = "How do I find the area of a rug?",
-            ),
+            "How do I find the area of a rug?",
+            TutorPromptContract.buildCurrentUserTurn("How do I find the area of a rug?"),
         )
     }
 
     @Test
-    fun currentTurnWithoutPassageMatchesTrainedShape() {
+    fun currentTurnDoesNotAddAWrapper() {
         assertEquals(
-            "Student question: What is a derivative?",
-            TutorPromptContract.buildCurrentUserTurn(passage = " ", question = "What is a derivative?"),
+            "What is a derivative?",
+            TutorPromptContract.buildCurrentUserTurn("What is a derivative?"),
         )
     }
 

@@ -26,6 +26,9 @@ interface ChatSessionDao {
     @Query("SELECT * FROM chat_sessions WHERE documentId = :documentId ORDER BY updatedAt DESC LIMIT 1")
     suspend fun latestForDocument(documentId: Long): ChatSessionEntity?
 
+    @Query("SELECT * FROM chat_sessions WHERE documentId IS NULL ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun latestGeneral(): ChatSessionEntity?
+
     @Query("UPDATE chat_sessions SET title = :title, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateMeta(id: Long, title: String, updatedAt: Long)
 

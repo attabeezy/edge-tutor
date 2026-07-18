@@ -315,7 +315,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun createSessionFor(documentId: Long): ChatSessionEntity {
+    private suspend fun createSessionFor(documentId: Long?): ChatSessionEntity {
         val now = System.currentTimeMillis()
         val entity = ChatSessionEntity(documentId = documentId, createdAt = now, updatedAt = now)
         return entity.copy(id = db.chatSessionDao().insert(entity))
@@ -338,7 +338,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun openSession(item: SessionListItem) {
         if (_isGenerating.value) return
         viewModelScope.launch(Dispatchers.IO) {
-            if (activeDoc?.id != item.documentId) {
+            if (item.documentId != null && activeDoc?.id != item.documentId) {
                 val doc = db.documentDao().getById(item.documentId) ?: return@launch
                 if (!loadIndexFor(doc)) return@launch
             }
@@ -407,7 +407,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     // -------------------------------------------------------------------------
 
     fun ask(question: String): Job? {
-        val idx = index ?: return null
         val imagePath = _pendingImagePath.value
         val effectiveQuestion = question.ifBlank {
             if (imagePath != null) "Explain the problem or diagram shown in this image." else return null
@@ -428,13 +427,17 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
             val thinkingStartMs = SystemClock.elapsedRealtime()
             val queryStartNs    = System.nanoTime()
-            val docId           = activeDoc?.id ?: -1L
+            val docId           = activeDoc?.id
             val thinkingEnabled = _thinkingEnabled.value
             var shouldPersistThinkingDuration = false
             _thinkingUiState.value = ThinkingUiState.Active
             val priorMessages = _messages.value
-            val sessionId = _activeSessionId.value
-                ?: createSessionFor(docId).also { _activeSessionId.value = it.id }.id
+            val sessionId = _activeSessionId.value ?: run {
+                val session = db.chatSessionDao().latestGeneral()
+                    ?: createSessionFor(null)
+                _activeSessionId.value = session.id
+                session.id
+            }
             lastQueryResult = null
             val user = ChatMessage(Role.USER, effectiveQuestion, imagePath = imagePath)
             _messages.value += user
@@ -520,101 +523,27 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             try {
-                val app = getApplication<Application>()
-                val retrievalQuestion = buildRetrievalQuestion(effectiveQuestion, priorMessages)
-
-                // 1. Embed the query.
-                val emb = embedder ?: Embedder(app).also { it.warmUp(); embedder = it }
-                val releaseEmbedder = shouldReleaseEmbedderForGeneration()
-                EdgeTutorPerf.log(
-                    "query_memory_policy",
-                    "doc_id"              to docId,
-                    "avail_mem_mb"        to getAvailableMemoryMB(),
-                    "low_mem_threshold_mb" to LOW_MEM_THRESHOLD_MB,
-                    "release_embedder"    to releaseEmbedder,
-                )
-                EdgeTutorPerf.snapshot(app, "query_embed_before", "doc_id" to docId)
-                val queryEmbedStartNs = System.nanoTime()
-                val qVec = EdgeTutorPerf.trace("query_embed", "doc_id" to docId) {
-                    emb.embed(retrievalQuestion, isQuery = true)
-                }
-                val queryEmbedMs = EdgeTutorPerf.elapsedMs(queryEmbedStartNs)
-                EdgeTutorPerf.snapshot(app, "query_embed_after", "doc_id" to docId)
-                EdgeTutorPerf.log("query_stage_timing", "doc_id" to docId, "query_embed_ms" to queryEmbedMs)
-                EdgeTutorPerf.log(
-                    "query_rewrite",
-                    "doc_id"                   to docId,
-                    "used_followup_context"    to (retrievalQuestion != question),
-                    "retrieval_query_chars"    to retrievalQuestion.length,
-                )
-
-                // 2. Retrieve candidate chunks.
-                val retrievalStartNs = System.nanoTime()
-                val searchResults = EdgeTutorPerf.trace("retrieval_search", "doc_id" to docId, "k" to RETRIEVAL_CANDIDATE_K) {
-                    idx.searchWithScores(qVec, k = RETRIEVAL_CANDIDATE_K)
-                }
-                val retrievalSearchMs = EdgeTutorPerf.elapsedMs(retrievalStartNs)
-                EdgeTutorPerf.log("query_stage_timing", "doc_id" to docId, "retrieval_search_ms" to retrievalSearchMs)
-
-                // 3. Select context and build the clean-contract message list.
-                val promptBuildStartNs = System.nanoTime()
-                val contextSelection = selectContext(searchResults, promptBudgetPolicy)
                 val sanitizedQuestion = PromptSanitizer.sanitize(effectiveQuestion)
-                val rawContextText    = contextSelection.keptChunks.joinToString("\n\n") { (_, chunk) -> chunk }
-                val sanitizedContext  = PromptSanitizer.sanitize(rawContextText)
-                val passageProvided   = sanitizedContext.value.isNotBlank()
+                val releaseEmbedder = false
+                val passageProvided = false
                 val history = TutorPromptContract.buildHistory(priorMessages)
-                val currentTurn = TutorPromptContract.buildCurrentUserTurn(
-                    passage = sanitizedContext.value,
-                    question = sanitizedQuestion.value,
-                )
+                val currentTurn = TutorPromptContract.buildCurrentUserTurn(sanitizedQuestion.value)
                 val promptMessages =
                     listOf("system" to TutorPromptContract.TEACHER_SYSTEM_PROMPT) +
                         history +
                         listOf("user" to currentTurn)
                 val promptChars  = promptMessages.sumOf { (_, content) -> content.length }
                 val historyChars = history.sumOf { (_, content) -> content.length }
-                val promptBuildMs   = EdgeTutorPerf.elapsedMs(promptBuildStartNs)
-                EdgeTutorPerf.log("query_stage_timing", "doc_id" to docId, "prompt_build_ms" to promptBuildMs)
-                EdgeTutorPerf.log(
-                    "query_route",
-                    "doc_id"       to docId,
-                    "answer_route" to "NONE_CLEAN_CONTRACT",
-                    "prompt_contract" to TutorPromptContract.PROMPT_CONTRACT_ID,
-                    "passage_provided" to passageProvided,
-                    "max_sim"      to contextSelection.maxSimilarity,
-                    "second_sim" to contextSelection.droppedScores.firstOrNull(),
-                    "mean_top5_sim" to (
-                        contextSelection.keptScores + contextSelection.droppedScores
-                    ).take(5).average(),
-                )
                 EdgeTutorPerf.log(
                     "prompt_metrics",
                     "doc_id"                    to docId,
-                    "prompt_policy"             to promptBudgetPolicy.id,
                     "prompt_contract"           to TutorPromptContract.PROMPT_CONTRACT_ID,
-                    "retrieved_k"               to contextSelection.retrievedCount,
-                    "kept_k"                    to contextSelection.keptChunks.size,
-                    "max_sim"                   to contextSelection.maxSimilarity,
-                    "kept_sim_scores"           to formatScores(contextSelection.keptScores),
-                    "dropped_sim_scores"        to formatScores(contextSelection.droppedScores),
-                    "context_char_cap"          to contextSelection.contextCharCap,
-                    "final_context_chars"       to contextSelection.finalContextChars,
+                    "retrieval_enabled"         to false,
                     "prompt_chars"              to promptChars,
                     "estimated_prompt_tokens"   to estimatePromptTokens(promptChars),
                     "history_messages"          to history.size,
                     "history_chars"             to historyChars,
-                    "wants_worked_example"      to wantsWorkedExample(effectiveQuestion),
-                    "answer_route"              to "NONE_CLEAN_CONTRACT",
                 )
-
-                val sourceExcerpts =
-                    contextSelection.keptChunks.map { (_, chunk) -> chunk.take(120) + "." }
-                // Sources reflect what was sent to the model: a passage was
-                // injected into the current turn. Similarity stays telemetry.
-                if (passageProvided) {
-                    updateAssistant { it.copy(sources = sourceExcerpts) }
-                }
                 val tokenBuf = StringBuilder()
                 var firstTokenFlushed = false
                 var uiVisibleTtftLogged = false
@@ -646,14 +575,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         if (chunk != null) flushAssistantChunk(chunk, "buffered_flush")
                     }
-                }
-
-                if (releaseEmbedder) {
-                    EdgeTutorPerf.log("embedder_release_before_generation", "doc_id" to docId)
-                    emb.close()
-                    embedder = null
-                    System.gc()
-                    delay(200)
                 }
 
                 try {
@@ -739,13 +660,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         promptContract = TutorPromptContract.PROMPT_CONTRACT_ID,
                         passageProvided = passageProvided,
                         echoGuardTriggered = echoGuardTriggered,
-                        maxSimilarity = contextSelection.maxSimilarity,
-                        secondSimilarity = (
-                            contextSelection.keptScores + contextSelection.droppedScores
-                        ).getOrNull(1) ?: Float.NEGATIVE_INFINITY,
-                        meanTop5Similarity = (
-                            contextSelection.keptScores + contextSelection.droppedScores
-                        ).take(5).average().toFloat(),
+                        maxSimilarity = 0f,
+                        secondSimilarity = Float.NEGATIVE_INFINITY,
+                        meanTop5Similarity = 0f,
                     )
                     EdgeTutorPerf.log(
                         "query_complete",
@@ -756,7 +673,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         "history_messages" to history.size,
                         "history_chars" to historyChars,
                         "echo_guard_triggered" to echoGuardTriggered,
-                        "max_sim" to contextSelection.maxSimilarity,
+                        "max_sim" to 0f,
                         "ui_visible_ttft_ms" to uiVisibleTtftMs,
                         "total_answer_ms" to EdgeTutorPerf.elapsedMs(queryStartNs),
                         "prompt_tokens" to generation.metrics.promptTokens,
@@ -798,15 +715,6 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         val chunk = tokenBuf.toString(); tokenBuf.clear(); chunk
                     }
                     if (remaining.isNotEmpty()) flushAssistantChunk(remaining, "final_flush")
-                    if (releaseEmbedder) {
-                        val freshEmb = Embedder(app).also { it.warmUp(); embedder = it }
-                        embedderCloseJob = viewModelScope.launch {
-                            delay(EMBEDDER_CLOSE_DELAY_MS)
-                            freshEmb.close()
-                            if (embedder === freshEmb) embedder = null
-                            embedderCloseJob = null
-                        }
-                    }
                 }
                 EdgeTutorPerf.log(
                     "query_stage_timing",

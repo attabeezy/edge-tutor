@@ -25,7 +25,7 @@ import androidx.room.PrimaryKey
 )
 data class MessageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val documentId: Long,
+    val documentId: Long? = null,
     val sessionId: Long,
     val role: String,
     val text: String,

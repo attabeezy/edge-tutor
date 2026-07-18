@@ -15,14 +15,17 @@ Room-backed chat sessions.
 | Documents | PDFBox Android |
 | UI and storage | Android views and Room |
 
-The current app still expects `[TEXTBOOK]` or `[GENERAL]` at the beginning of a
-model response. It strips that marker, shows sources only for textbook answers,
-and treats malformed output as general knowledge.
+The app uses one clean-prose tutoring contract and does not require or parse
+`[TEXTBOOK]` / `[GENERAL]` route markers. The current Android baseline is
+`general_tutor_v1`: it sends the student's question and bounded recent chat
+history directly to the model. Chats can therefore start without an imported
+textbook, and Room stores both textbook-linked and general sessions.
 
-The training workspace now targets a different contract: explicit Nudge and
-Socratic Explain modes, silent relevance decisions, and no markers. That
-contract is not active here yet. Android prompt integration, mode selection, and
-removal of the old parser remain required.
+The embedding, indexing, and PDF-ingestion layers remain available, but the
+current query path does not yet inject retrieved textbook context. Restoring
+retrieval through an app-owned context turn, aligning the Android prompt with
+the training workspace's `teacher_v1` contract, and re-enabling source display
+are tracked in `local/PROJECT.md`.
 
 ## Local assets
 
@@ -64,8 +67,9 @@ memory.
 Settings also provides Import Model for a development package or recovery from
 failed extraction.
 
-Thinking is disabled at initialization and before each measured query. Normal
-generation is capped at 192 tokens; warm-up uses a separate 8-token cap.
+Thinking is off by default and is always disabled before measured queries.
+Normal generation uses the selected model package's `max_new_tokens` setting;
+warm-up retains a separate 8-token cap.
 
 ### Embedding assets
 
@@ -103,16 +107,17 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 | `llm/MnnEngine.kt` | Generation lifecycle and native configuration |
 | `llm/PromptSanitizer.kt` | Prompt normalization |
 | `llm/ThinkingTagFilter.kt` | Defense against visible reasoning tags |
-| `viewmodel/ChatViewModel.kt` | Retrieval, prompt construction, streaming, and persistence |
+| `viewmodel/ChatViewModel.kt` | Prompt construction, streaming, session management, and persistence |
 | `viewmodel/IngestViewModel.kt` | PDF ingestion |
-| `viewmodel/AnswerRouteParser.kt` | Legacy marker protocol |
+| `viewmodel/TutorPromptContract.kt` | Marker-free tutoring prompt and bounded history |
 | `perf/ValidationSuite.kt` | Device behavior suite |
 | `perf/EdgeTutorPerf.kt` | Structured performance telemetry |
 
 ## Device validation
 
-After importing a model and loading a document, debug builds can run prompt
-benchmarks and the fixed validation suite.
+After importing a model, debug builds can run prompt benchmarks and the fixed
+validation suite. Load a document as well when validating ingestion or
+retrieval behavior.
 
 ```powershell
 & $adb shell am start -a com.edgetutor.mnn.action.RUN_VALIDATION `
@@ -153,4 +158,6 @@ scores. Similarity values are diagnostic only.
   data or reinstall when testing changed weights.
 - Native conversation state is reset between generations. Multi-turn context is
   rebuilt in the prompt.
+- General sessions have no document foreign key; textbook sessions retain their
+  document association.
 - The Room database is `edgetutor_mnn.db`.

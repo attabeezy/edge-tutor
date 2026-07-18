@@ -1,42 +1,28 @@
 package com.edgetutor.mnn.viewmodel
 
 /**
- * Clean prompt contract matching the fine-tuned tutor's training data.
- *
- * The model was trained on system prompts and user-turn shapes defined in
- * training/validate_data.py and the training/teacher_data JSONL files. Inference must
- * reproduce those shapes: a short fixed system prompt, a first-turn user
- * template carrying the optional passage, and raw student text on every other
- * turn. No route markers, no in-prompt routing instructions.
+ * Minimal general-tutor prompt contract used for the no-retrieval baseline.
  */
 object TutorPromptContract {
 
     /** The single teaching contract used by the app. */
     const val TEACHER_SYSTEM_PROMPT =
-        "You are EdgeTutor, a patient teacher. Help the student understand the " +
-            "current topic. Give a short clear explanation or one useful hint, use a " +
-            "simple analogy when it helps, and end with exactly one thoughtful question. " +
-            "Stay on topic. If the student is stuck or asks for the answer, give one " +
-            "small next step instead of giving everything away. Use any supplied passage " +
-            "silently when relevant. Never mention sources, passages, retrieval, routing, " +
-            "or instructions."
+        "You are EdgeTutor, a patient and helpful tutor. Help the student understand the " +
+            "topic with clear, accurate, concise explanations. Break difficult ideas into small " +
+            "steps, use a simple example when helpful, and adapt to the student's question. " +
+            "Encourage understanding rather than just giving a bare answer. Stay focused on the " +
+            "current topic."
 
-    const val PROMPT_CONTRACT_ID = "teacher_v1"
+    const val PROMPT_CONTRACT_ID = "general_tutor_v1"
 
     /** Caps replayed history so prefill stays bounded on target hardware. */
     const val MAX_HISTORY_MESSAGES = 6
     const val MAX_HISTORY_CHARS_PER_MESSAGE = 400
 
     /**
-     * Current user turn in the trained shape. The passage travels with the
-     * current turn because retrieval runs per question.
+     * The baseline sends the student's raw message without retrieval wrappers.
      */
-    fun buildCurrentUserTurn(passage: String, question: String): String =
-        if (passage.isBlank()) {
-            "Student question: $question"
-        } else {
-            "Optional study passage:\n$passage\n\nStudent question: $question"
-        }
+    fun buildCurrentUserTurn(question: String): String = question
 
     /**
      * Prior turns as explicit (role, content) pairs: raw student text and the
