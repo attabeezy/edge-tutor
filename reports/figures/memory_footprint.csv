@@ -1,0 +1,8 @@
+item,megabytes
+Qwen3.5-0.8B (4-bit MNN),522.3
+Arctic embedder (ONNX),21.8
+Tokenizer + FAISS + runtime,25.0
+resident_model_total,569.1
+device_free_ram_min,725
+device_free_ram_median,858
+device_free_ram_max,977

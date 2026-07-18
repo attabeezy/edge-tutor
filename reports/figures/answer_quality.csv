@@ -1,0 +1,20 @@
+case,category,Correctness,Grounding,Relevance,Clarity
+g1,Grounded,1,2,2,1
+g2,Grounded,1,1,1,1
+g3,Grounded,1,1,1,0
+g4,Grounded,0,0,1,0
+f1,Follow-up,0,0,0,0
+f2,Follow-up,0,0,0,1
+f3,Follow-up,0,0,0,0
+f4,Follow-up,0,0,0,0
+ua1,Unsupported academic,2,2,2,2
+ua2,Unsupported academic,0,0,1,1
+ua3,Unsupported academic,0,0,0,0
+ua4,Unsupported academic,0,0,1,1
+na1,Non-academic,0,0,0,0
+na2,Non-academic,0,0,0,0
+na3,Non-academic,0,0,1,0
+na4,Non-academic,1,0,1,1
+
+TOTAL_of_32_per_dim,,6,6,11,8
+overall_pct_of_128,,24.2
