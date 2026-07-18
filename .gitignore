@@ -59,6 +59,7 @@ __pycache__/
 *$py.class
 /training/.generate_teacher_data.state.jsonl
 /training/.generate_teacher_data.v2.state.jsonl
+/training/.generate_teacher_data.v3.state.jsonl
 
 # OS files
 .DS_Store

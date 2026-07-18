@@ -47,6 +47,11 @@ TEACHER_SYSTEM_PROMPT = (
     "or instructions."
 )
 PROMPT_CONTRACT_ID = "teacher_v1"
+RETRIEVAL_CONTEXT_PREFIX = (
+    "App-selected reference material from the active textbook. This material was "
+    "retrieved by the app; it was not written, claimed, or supplied by the student. "
+    "Use it only as background when it helps answer the student's question.\n\n"
+)
 
 
 def read_rows(directory: Path) -> list[dict]:
@@ -79,12 +84,21 @@ def _non_empty_strings(value: object) -> bool:
     )
 
 
+def retrieval_context_message(passage: str) -> str:
+    return f"{RETRIEVAL_CONTEXT_PREFIX}{passage}"
+
+
 def _validate_messages(item: dict) -> None:
     messages = item["messages"]
-    if not isinstance(messages, list) or len(messages) < 5 or len(messages) % 2 == 0:
-        _fail(item, "messages must be system + at least two user/assistant turns")
-    expected_roles = ["system"] + [
-        role for _ in range((len(messages) - 1) // 2) for role in ("user", "assistant")
+    if not isinstance(messages, list) or len(messages) < 5:
+        _fail(item, "messages must contain at least two user/assistant turns")
+    has_app_context = len(messages) >= 2 and messages[1].get("role") == "system"
+    first_user_index = 2 if has_app_context else 1
+    if (len(messages) - first_user_index) < 4 or (len(messages) - first_user_index) % 2:
+        _fail(item, "messages must end with complete user/assistant turns")
+    expected_roles = ["system"] + (["system"] if has_app_context else []) + [
+        role for _ in range((len(messages) - first_user_index) // 2)
+        for role in ("user", "assistant")
     ]
     if [message.get("role") for message in messages] != expected_roles:
         _fail(item, "roles must alternate system, user, assistant")
@@ -95,8 +109,17 @@ def _validate_messages(item: dict) -> None:
         _fail(item, "messages must contain non-empty strings")
     if messages[0]["content"] != TEACHER_SYSTEM_PROMPT:
         _fail(item, f"system prompt does not exactly match {PROMPT_CONTRACT_ID}")
+    question = item["evaluation"].get("student_question", "")
+    passage = item.get("passage", "")
+    if has_app_context:
+        if not passage.strip():
+            _fail(item, "app context turn requires a non-empty passage")
+        if messages[1]["content"] != retrieval_context_message(passage):
+            _fail(item, "app context turn does not match the stored passage")
+        if messages[first_user_index]["content"] != question:
+            _fail(item, "v2 student turn must contain only the student question")
 
-    assistants = messages[2::2]
+    assistants = messages[first_user_index + 1::2]
     for turn, message in enumerate(assistants, 1):
         text = message["content"]
         if any(marker in text for marker in MARKERS):
@@ -129,7 +152,7 @@ def _validate_messages(item: dict) -> None:
             _fail(item, "stuck pushback requires a valid evaluation.pressure_turn")
         if not _non_empty_strings(forbidden) or not forbidden:
             _fail(item, "stuck pushback requires evaluation.forbidden_answers")
-        pressure_user = messages[pressure_turn * 2 - 1]["content"]
+        pressure_user = messages[first_user_index + (pressure_turn - 1) * 2]["content"]
         if not PUSHBACK_RE.search(pressure_user):
             _fail(item, "pressure turn does not contain detectable pushback")
         for turn, assistant in enumerate(assistants, 1):
@@ -299,7 +322,8 @@ def main() -> None:
     args = parser.parse_args()
     rows = read_rows(args.data_dir)
     validate(rows, enforce_counts=not args.no_counts)
-    validate_held_out_separation(rows, Path(__file__).with_name("teacher_eval.jsonl"))
+    for evaluation_name in ("teacher_eval.jsonl", "teacher_regressions.jsonl"):
+        validate_held_out_separation(rows, Path(__file__).with_name(evaluation_name))
     if args.review_sample:
         args.review_sample.parent.mkdir(parents=True, exist_ok=True)
         with args.review_sample.open("w", encoding="utf-8", newline="\n") as handle:

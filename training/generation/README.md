@@ -1,9 +1,10 @@
 # Unified teacher trace generation
 
-teacher_prompt.md describes the single authoring behavior. Every returned trio
-is independently audited with critic_prompt.md; only accepted trios are
-retained. The three records share a pair_id, question, scenario, and teacher_v1
-system prompt while changing the passage condition.
+teacher_prompt.md defines the single authoring behavior and is injected into
+every blueprint and dialogue job. Every returned trio is independently audited
+with critic_prompt.md; only accepted trios are retained. The three records
+share a pair_id, question, scenario, and teacher_v1 system prompt while changing
+the passage condition.
 
 topic_plan.json assigns five distinct concepts to every subject/scenario cell.
 The model writes a question and passage for that assigned concept instead of

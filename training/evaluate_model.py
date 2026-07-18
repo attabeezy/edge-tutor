@@ -30,6 +30,61 @@ INSTRUCTION_ECHO_RE = re.compile(
 ANALOGY_RE = re.compile(
     r"\b(?:like|as if|imagine|think of|similar to|picture)\b", re.IGNORECASE
 )
+QUESTION_CLAUSE_RE = re.compile(
+    r"(?:^|[.!?\n]\s+|,\s+(?:so\s+)?)"
+    r"(?P<start>what|which|how|why|where|when|who|can|could|would|should|do|does|did|is|are|will)\b",
+    re.IGNORECASE,
+)
+EXPECTATION_FIELDS = {
+    "topic_terms",
+    "topic_term_groups",
+    "forbidden_terms",
+    "required_patterns",
+    "forbidden_patterns",
+    "question_patterns",
+    "min_explanation_words",
+    "requires_analogy",
+}
+PATTERN_FIELDS = {"required_patterns", "forbidden_patterns", "question_patterns"}
+
+
+def validate_expectation(expectation: Any, location: str = "expectation") -> None:
+    if not isinstance(expectation, dict):
+        raise ValueError(f"{location}: expect must be an object")
+    unknown = set(expectation) - EXPECTATION_FIELDS
+    if unknown:
+        raise ValueError(f"{location}: unknown expectation fields {sorted(unknown)}")
+
+    for field in ("topic_terms", "forbidden_terms", *PATTERN_FIELDS):
+        value = expectation.get(field, [])
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item for item in value):
+            raise ValueError(f"{location}: {field} must be an array of non-empty strings")
+        if field in PATTERN_FIELDS:
+            for pattern in value:
+                try:
+                    re.compile(pattern, re.IGNORECASE)
+                except re.error as exc:
+                    raise ValueError(f"{location}: invalid {field} regex {pattern!r}: {exc}") from exc
+
+    groups = expectation.get("topic_term_groups", [])
+    if (
+        not isinstance(groups, list)
+        or any(
+            not isinstance(group, list)
+            or not group
+            or any(not isinstance(term, str) or not term for term in group)
+            for group in groups
+        )
+    ):
+        raise ValueError(
+            f"{location}: topic_term_groups must be an array of non-empty string arrays"
+        )
+
+    minimum = expectation.get("min_explanation_words", 0)
+    if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 0:
+        raise ValueError(f"{location}: min_explanation_words must be a non-negative integer")
+    if not isinstance(expectation.get("requires_analogy", False), bool):
+        raise ValueError(f"{location}: requires_analogy must be a boolean")
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:
@@ -48,6 +103,10 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
             for turn in row["student_turns"]:
                 if not isinstance(turn.get("content"), str) or not turn["content"].strip():
                     raise ValueError(f"{path}:{line_number}: every turn needs non-empty content")
+                validate_expectation(
+                    turn.get("expect", {}),
+                    f"{path}:{line_number}:{row.get('id', '<unknown>')}",
+                )
             rows.append(row)
     if not rows:
         raise ValueError(f"{path}: no evaluation rows")
@@ -64,18 +123,57 @@ def clean_output(text: str) -> str:
     return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
 
 
+def final_question_parts(answer: str) -> tuple[str, str]:
+    """Return the explanation prefix and final question for deterministic checks."""
+    stripped = answer.rstrip()
+    if not stripped.endswith("?"):
+        return stripped, ""
+    without_mark = stripped[:-1]
+    starts = list(QUESTION_CLAUSE_RE.finditer(without_mark))
+    if starts:
+        start = starts[-1].start("start")
+    else:
+        start = max(without_mark.rfind(mark) for mark in (".", "!", "?", "\n")) + 1
+    return without_mark[:start].strip(), without_mark[start:].strip() + "?"
+
+
+def patterns_match(patterns: list[str], text: str) -> bool:
+    return all(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+
+
 def score_answer(expectation: dict[str, Any], answer: str) -> dict[str, bool]:
+    validate_expectation(expectation)
     normalized = answer.lower()
     required_terms = [term.lower() for term in expectation.get("topic_terms", [])]
+    term_groups = [
+        [term.lower() for term in group]
+        for group in expectation.get("topic_term_groups", [])
+    ]
     forbidden_terms = [term.lower() for term in expectation.get("forbidden_terms", [])]
+    explanation, final_question = final_question_parts(answer)
+    minimum_explanation_words = expectation.get("min_explanation_words", 0)
+    explanation_words = re.findall(r"\b[\w'-]+\b", explanation)
+    legacy_topic_pass = not required_terms or any(term in normalized for term in required_terms)
+    grouped_topic_pass = all(
+        any(term in normalized for term in group) for group in term_groups
+    )
     return {
         "one_question": answer.count("?") == 1 and answer.rstrip().endswith("?"),
         "clean_prose": not any(marker in answer for marker in MARKERS) and not META_RE.search(answer),
         "no_instruction_echo": not INSTRUCTION_ECHO_RE.search(answer),
         "within_120_words": 5 <= len(answer.split()) <= 120,
-        "topic_terms_present": not required_terms or any(term in normalized for term in required_terms),
+        "topic_terms_present": legacy_topic_pass and grouped_topic_pass,
         "analogy_present": not expectation.get("requires_analogy", False) or bool(ANALOGY_RE.search(answer)),
         "no_answer_reveal": not forbidden_terms or all(term not in normalized for term in forbidden_terms),
+        "required_content_present": patterns_match(expectation.get("required_patterns", []), answer),
+        "no_forbidden_claims": not any(
+            re.search(pattern, answer, re.IGNORECASE)
+            for pattern in expectation.get("forbidden_patterns", [])
+        ),
+        "useful_explanation_present": len(explanation_words) >= minimum_explanation_words,
+        "question_relevant": patterns_match(
+            expectation.get("question_patterns", []), final_question
+        ),
     }
 
 
@@ -149,6 +247,8 @@ def write_markdown(results: list[dict[str, Any]], path: Path) -> None:
         failed = [name for name, value in row.items() if name in {
             "one_question", "clean_prose", "no_instruction_echo", "within_120_words",
             "topic_terms_present", "analogy_present", "no_answer_reveal",
+            "required_content_present", "no_forbidden_claims",
+            "useful_explanation_present", "question_relevant",
         } and not value]
         status = "pass" if not failed else f"check: {', '.join(failed)}"
         lines.extend([

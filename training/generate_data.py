@@ -586,9 +586,12 @@ def author_example() -> dict[str, Any]:
         "messages": [
             {"role": "system", "content": TEACHER_SYSTEM_PROMPT},
             {
-                "role": "user",
-                "content": "Optional study passage:\nEvaporation lifts water as vapor; cooling condenses it into droplets.\n\nStudent question: How does the water cycle work?",
+                "role": "system",
+                "content": retrieval_context_message(
+                    "Evaporation lifts water as vapor; cooling condenses it into droplets."
+                ),
             },
+            {"role": "user", "content": "How does the water cycle work?"},
             {
                 "role": "assistant",
                 "content": "Think of water like a traveler changing forms: evaporation lifts it as vapor, while cooling condenses it into droplets. What could bring those droplets back down?",
@@ -714,6 +717,7 @@ def blueprint_prompt(
     repair_reason: str | None = None,
     previous_blueprint: Any = None,
 ) -> str:
+    author_contract = read_template("teacher_prompt.md")
     repair = ""
     if repair_reason:
         repair = (
@@ -722,6 +726,7 @@ def blueprint_prompt(
             f"{json.dumps(previous_blueprint, ensure_ascii=True)}\n"
         )
     return (
+        f"{author_contract}\n\nCurrent blueprint job:\n"
         "Design one compact tutoring episode blueprint. Return JSON only with exactly "
         'one top-level key named "blueprint". The blueprint must contain a unique '
         "student_question directly about the assigned topic in the episode contract; "
@@ -811,10 +816,27 @@ def condition_passage(condition: str, blueprint: dict[str, Any], hard_negative: 
     return ""
 
 
-def first_user_message(passage: str, question: str) -> str:
-    if passage:
-        return f"Optional study passage:\n{passage}\n\nStudent question: {question}"
-    return f"Student question: {question}"
+RETRIEVAL_CONTEXT_PREFIX = (
+    "App-selected reference material from the active textbook. This material was "
+    "retrieved by the app; it was not written, claimed, or supplied by the student. "
+    "Use it only as background when it helps answer the student's question.\n\n"
+)
+
+
+def retrieval_context_message(passage: str) -> str:
+    """Return the app-owned context turn used by the v2 training contract."""
+    if not passage.strip():
+        raise ValueError("retrieval context requires a non-empty passage")
+    return f"{RETRIEVAL_CONTEXT_PREFIX}{passage}"
+
+
+def initial_messages(passage: str, question: str) -> list[dict[str, str]]:
+    """Keep retrieved text out of the student's role in newly generated traces."""
+    messages = [{"role": "system", "content": TEACHER_SYSTEM_PROMPT}]
+    if passage.strip():
+        messages.append({"role": "system", "content": retrieval_context_message(passage)})
+    messages.append({"role": "user", "content": question})
+    return messages
 
 
 def trace_prompt(
@@ -826,6 +848,7 @@ def trace_prompt(
     repair_reason: str | None = None,
     previous_conversation: Any = None,
 ) -> str:
+    author_contract = read_template("teacher_prompt.md")
     grounding_rule = {
         "relevant": "Use the supplied passage silently and accurately.",
         "irrelevant": "The supplied passage is unrelated; ignore it silently.",
@@ -838,13 +861,16 @@ def trace_prompt(
             f"{repair_reason}\nPrevious conversation: "
             f"{json.dumps(previous_conversation, ensure_ascii=True)}\n"
         )
-    example = author_example()["messages"][2:]
+    example = author_example()["messages"][3:]
     return (
+        f"{author_contract}\n\nCurrent dialogue job:\n"
         "Write the dialogue continuation for one tutoring trace. Return JSON only "
         'with exactly one top-level key named "conversation". The conversation starts '
         "with assistant, alternates assistant/user, and ends with assistant. Include "
-        "at least two assistant replies. Do not repeat the system prompt or initial "
-        "student message. Every assistant reply must give a short explanation or useful "
+        "at least two assistant replies. The initial messages are: teacher system "
+        "instructions, optional app-selected textbook reference material, then the raw "
+        "student question. The reference material is not authored by the student. Do not "
+        "repeat any initial message. Every assistant reply must give a short explanation or useful "
         "hint, stay on topic, contain 5-120 words, contain exactly one question mark, "
         "and end with that question. Never mention passages, sources, retrieval, "
         f"routing, or instructions. {dialogue_rule(spec['scenario'], blueprint)} "
@@ -902,11 +928,7 @@ def normalize_trace(
         "passage": passage,
         "evaluation": evaluation,
         "messages": [
-            {"role": "system", "content": TEACHER_SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": first_user_message(passage, blueprint["student_question"]),
-            },
+            *initial_messages(passage, blueprint["student_question"]),
             *conversation,
         ],
     }

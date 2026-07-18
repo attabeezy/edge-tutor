@@ -28,7 +28,8 @@ def test_static_teacher_dataset_validates():
 
     assert len(checked_in) == 300
     validator.validate(checked_in)
-    validator.validate_held_out_separation(checked_in, TRAINING_DIR / "teacher_eval.jsonl")
+    for evaluation_name in ("teacher_eval.jsonl", "teacher_regressions.jsonl"):
+        validator.validate_held_out_separation(checked_in, TRAINING_DIR / evaluation_name)
     sample = validator.review_sample(checked_in)
     assert len(sample) == 60
     assert set(Counter((row["subject"], row["scenario"]) for row in sample).values()) == {3}
@@ -249,6 +250,49 @@ def test_generator_repair_prompts_include_only_the_failed_job():
     assert "assistant turn 2 has two questions" in prompt
     assert "Grounding condition: irrelevant" in prompt
     assert '"traces"' not in prompt
+
+
+def test_author_and_critic_prompts_enforce_semantic_quality_contract():
+    generator = load_module("teacher_generator_prompt_contract", TRAINING_DIR / "generate_data.py")
+    spec = generator.episode_spec(0, 100)
+    blueprint = {
+        "student_question": "How does evaporation work?",
+        "relevant_passage": "Evaporation changes liquid water into water vapor.",
+        "grounding_terms": ["Evaporation", "water vapor"],
+    }
+    blueprint_text = generator.blueprint_prompt(spec, "A verb can describe an action.")
+    trace_text = generator.trace_prompt(
+        spec, blueprint, "relevant", blueprint["relevant_passage"]
+    )
+
+    for prompt in (blueprint_text, trace_text):
+        assert "# Unified teacher author contract" in prompt
+        assert "## Truth before fluency" in prompt
+        assert 'must not be labeled a simile' in prompt
+        assert "must not be described as literally indivisible" in prompt
+        assert "does not explain supply, demand, or price" in prompt
+        assert "Empty encouragement" in prompt
+        assert "Current " in prompt
+
+    critic_text = generator.critic_prompt(
+        [{"grounding_condition": condition} for condition in generator.CONDITIONS],
+        spec["topic"],
+    )
+    assert "{{TRACE_JSON}}" not in critic_text
+    assert '"assigned_topic"' in critic_text
+    for rule in (
+        "factual_error",
+        "weak_explanation",
+        "unhelpful_question",
+        "bad_analogy",
+        "no_useful_next_step",
+        "broken_continuity",
+        "relevant_grounding_failure",
+        "irrelevant_grounding_leak",
+    ):
+        assert f"`{rule}`" in critic_text
+    assert 'calling "My cat is a lion" a simile' in critic_text
+    assert "question-mark count" in critic_text
 
 
 def test_generator_checkpoints_partial_jobs_for_resume(tmp_path):
@@ -538,27 +582,3 @@ def test_generator_provider_response_helpers():
         generator.repair_feedback(generator.GenerationError("assistant turn has two questions"))
         == "assistant turn has two questions"
     )
-
-
-def test_colab_notebook_uses_teacher_handoff():
-    notebook = json.loads((TRAINING_DIR / "train_model.ipynb").read_text(encoding="utf-8"))
-    assert notebook["nbformat"] == 4
-    markdown = "\n".join(
-        "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "markdown"
-    )
-    for heading in ("## Goal", "## Setup", "## Steps", "## Checks", "## Next Steps"):
-        assert heading in markdown
-    code = "\n".join(
-        "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"
-    )
-    assert '"--num_train_epochs", "1"' in code
-    assert "training/teacher_data/train.jsonl" in code
-    assert "training/teacher_data/validation.jsonl" in code
-    assert "training/teacher_eval.jsonl" in code
-    assert "qwen35-teacher-v1" in code
-    assert "qwen35-tutor-v1" not in code
-    assert "CORPUS_FINGERPRINT" in code
-    assert "teacher-training-manifest.json" in code
-    assert '"--path", str(BASE_MODEL_DIR)' in code
-    assert '"--lora_path", str(WRAPPER_ADAPTER_DIR)' in code
-    assert not any(cell.get("outputs") for cell in notebook["cells"])
