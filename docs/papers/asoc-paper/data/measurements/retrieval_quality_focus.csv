@@ -1,0 +1,6 @@
+label,n,min_sim,median_sim,max_sim
+GROUNDED,22,0.6022,0.6711,0.7425
+UNSUPPORTED,18,0.4865,0.6132,0.6666
+
+operating_point,threshold,grounded_recall_pct,false_grounding_pct
+min_false_grounding,0.67585,60.0,0.0

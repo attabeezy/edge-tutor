@@ -1,0 +1,9 @@
+item,megabytes,pct_of_stack
+Qwen3.5-0.8B (4-bit MNN),522.28,91.77
+Arctic-Embed-XS (int8 ONNX),21.83,3.84
+"Runtime, Index & Room DB",25.0,4.39
+total_resident_footprint,569.11,100.0
+
+active_ram_min,725
+active_ram_median,858
+active_ram_max,977

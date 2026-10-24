@@ -1,0 +1,139 @@
+\chapter{RESULTS AND DISCUSSION}
+
+\section{Introduction}
+
+The results establish the practical foundation of the proposed system and characterize the decisions that affect its use as a study aid. Device experiments address local execution and waiting time, retrieval experiments examine textbook support, and model comparisons assess teaching-rule adherence. The chapter presents these findings in that order, keeping the development stages distinct.
+
+\section{Device Feasibility and Memory}
+
+The complete local application executed on the evaluation device specified in Chapter Three, including model loading, streamed responses, conversation persistence and document processing. The deployment accounting totals approximately 569.1 MB: 522.3 MB for the generator, 21.8 MB for the text encoder and a 25 MB allowance for the supporting runtime and storage components. Table~\ref{tab:memory_results} and Figure~\ref{fig:memory_resident} show this breakdown. The generator dominates the accounted footprint, while local search adds a comparatively small component. During the 16 baseline cases, Android reported available memory between 725 MB and 977 MB, with a median of 858 MB. Figure~\ref{fig:memory_headroom} plots these observations. These values represent available system memory and should not be subtracted from the installed capacity to claim an application-memory measurement. No memory-related termination was recorded in the observed runs. Together, the execution record and remaining available memory support feasibility on this testbed, while repeated peak-memory profiling would provide a stronger characterization of long-session behaviour. The result is significant because it connects the self-imposed resource envelope to operation of a complete application on an entry-level evaluation device. Local generation does not rely on a server hidden behind the mobile interface, and the document and conversation components remain within the phone's execution boundary. It provides an observed example of a compact language model operating as part of the integrated application within the intended resource class.
+
+\begin{thesistable}
+\caption{Approximate deployment footprint of the evaluated stack}
+\label{tab:memory_results}
+\begin{tabularx}{\linewidth}{|L|r|r|}
+\hline
+\textbf{Component} & \textbf{Size (MB)} & \textbf{Share (\%)} \\ \hline
+Four-bit generative model & 522.3 & 91.8 \\ \hline
+Eight-bit text encoder & 21.8 & 3.8 \\ \hline
+Supporting runtime and storage allowance & 25.0 & 4.4 \\ \hline
+Total accounted footprint & 569.1 & 100.0 \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/thesis_footprint.png}
+\caption{Model-package sizes and supporting allowance. These values describe deployment accounting rather than measured peak application memory.}
+\label{fig:memory_resident}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/thesis_available_memory.png}
+\caption{Available system memory reported during the 16 baseline evaluation cases.}
+\label{fig:memory_headroom}
+\end{figure}
+
+\section{Response Time and Runtime Refinement}
+
+The baseline timing record separates the time spent reading the prompt from the time spent generating the response. Table~\ref{tab:latency_results} reproduces the category averages from the retained measurements. Output generation is the larger phase in each category, especially in follow-up dialogue. Figure~\ref{fig:latency_phases} shows the same pattern, indicating that response length and generation policy are important considerations for a local tutor. Internal deliberation was a practical source of blank visible responses under a bounded generation budget. After it was disabled in the runtime, all 16 cases in the corrected June 28 run produced visible output. That run recorded a median wait of 12.44 seconds before the first visible text. A later run with a 192-token output limit recorded a mean first-output delay of 8.60 seconds and a mean total duration of 25.11 seconds. Table~\ref{tab:runtime_iterations} keeps the median and mean results explicitly separate. These changes show that a bounded, visible response can be made more dependable and faster during the development process. They are not a controlled comparison isolating one setting: prompt construction, routing and output policy changed across runs. Grouped display updates and mathematical formatting improve the presentation, but their individual effects are not established by these measurements. The remaining wait before output also warrants evaluation with learners.
+
+\begin{thesistable}
+\caption{Baseline mean response times by question category}
+\label{tab:latency_results}
+\begin{tabularx}{\linewidth}{|L|r|r|r|r|}
+\hline
+\textbf{Category} & \textbf{\shortstack{Prompt\\(s)}} & \textbf{\shortstack{Output\\(s)}} & \textbf{\shortstack{First text\\(s)}} & \textbf{\shortstack{Total\\(s)}} \\ \hline
+Textbook supported & 13.07 & 24.85 & 14.33 & 40.36 \\ \hline
+Follow-up dialogue & 17.73 & 62.80 & 20.76 & 86.20 \\ \hline
+Unsupported academic & 12.45 & 25.26 & 13.94 & 40.34 \\ \hline
+Non-academic & 11.15 & 42.37 & 12.14 & 57.72 \\ \hline
+Overall mean & 13.60 & 38.82 & 15.29 & 56.16 \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/thesis_latency.png}
+\caption{Mean prompt-processing and output-generation times in the historical baseline. Total elapsed time includes additional application overhead.}
+\label{fig:latency_phases}
+\end{figure}
+
+\begin{thesistable}
+\caption{Visible-output measurements across recorded runtime stages}
+\label{tab:runtime_iterations}
+\begin{tabularx}{\linewidth}{|L|L|L|}
+\hline
+\textbf{Stage} & \textbf{First visible output} & \textbf{Additional observation} \\ \hline
+Historical device baseline & 15.29 s mean & 56.16 s mean total duration \\ \hline
+Corrected June 28 run & 12.44 s median & Visible output in all 16 cases \\ \hline
+Later 192-token capped run & 8.60 s mean & 25.11 s mean total duration \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\section{Textbook Support and Similarity}
+
+The retrieval experiment provides a basis for deciding how textbook material should be used. Across the combined calibration and held-out observations, supported questions had a median average-of-five similarity of 0.6711, compared with 0.6132 for unsupported academic questions. Table~\ref{tab:retrieval_stats} and Figure~\ref{fig:retrieval_distributions} show that supported questions generally scored higher, while the groups overlapped between 0.6022 and 0.6666. On the held-out portion, a threshold of approximately 0.6022 retained all ten supported questions but also accepted eight of ten unsupported questions. A more conservative threshold of approximately 0.6759 accepted six of ten supported questions and none of the ten unsupported questions. Table~\ref{tab:retrieval_tradeoff} reports the denominators directly. These are diagnostic operating points derived from the held-out scores; a selected deployment policy still requires testing on a further untouched set. The four general-task cases were handled successfully by a separate task-bypass rule. Their scores were not uniformly below the academic groups, so this outcome should be attributed to the rule rather than to clean numerical separation. Earlier device experiments also produced perfect separation on a small set used to choose the threshold. The larger benchmark shows why that in-sample result cannot serve as a deployment score. The contribution of this experiment is an actionable distinction between ranking and evidence selection. Numerical similarity remains useful for finding candidate passages, but it was not sufficient to establish support in the evaluated setting. Allowing students to choose a chapter and checking a question and passage together are reasonable next steps. They are proposed improvements, and their benefit needs measurement rather than being assumed.
+
+\begin{thesistable}
+\caption{Similarity distributions across calibration and held-out observations}
+\label{tab:retrieval_stats}
+\begin{tabularx}{\linewidth}{|L|r|r|r|r|}
+\hline
+\textbf{Question group} & \textbf{Count} & \textbf{Minimum} & \textbf{Median} & \textbf{Maximum} \\ \hline
+Textbook supported & 22 & 0.6022 & 0.6711 & 0.7425 \\ \hline
+Unsupported academic & 18 & 0.4865 & 0.6132 & 0.6666 \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/thesis_similarity.png}
+\caption{Combined score distributions. Higher typical similarity for supported questions does not remove overlap with unsupported questions.}
+\label{fig:retrieval_distributions}
+\end{figure}
+
+\begin{thesistable}
+\caption{Diagnostic threshold trade-offs on held-out questions}
+\label{tab:retrieval_tradeoff}
+\begin{tabularx}{\linewidth}{|L|r|r|}
+\hline
+\textbf{Threshold choice} & \textbf{\shortstack{Supported\\accepted}} & \textbf{\shortstack{Unsupported\\accepted}} \\ \hline
+Retain all supported questions, 0.6022 & 10/10 (100\%) & 8/10 (80\%) \\ \hline
+Conservative choice, 0.6759 & 6/10 (60\%) & 0/10 (0\%) \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\section{Teaching Behaviour and Model Adaptation}
+
+The historical unadapted baseline provides context for the teaching workflow. Across 16 questions, it received 31 of 128 available manual rubric points, or 24.2\%. The totals were six points for correctness, six for grounding, eleven for relevance and eight for clarity. Figure~\ref{fig:quality_categories} shows category averages. Textbook-supported questions attained 14 of 32 points, while follow-up questions attained one point. Four cases produced no visible answer. This baseline identified the need for both runtime correction and a more focused teaching target. It is not an assessment of the later adapted model, and its rubric does not include a separate Socratic-rapport score. The subsequent automatic comparison asks a narrower question about response behaviour, using different cases and a different scoring procedure. Table~\ref{tab:held_out_compliance} compares the base, adapter-loaded and merged models on the same 24 held-out assistant turns. Passing every applicable automatic check increased from eight turns to eighteen, a gain of ten turns or 41.7 percentage points. The single-ending-question check increased from eight to twenty turns. The final-answer non-disclosure check passed on all adapted outputs in the captured set, compared with one failure in the base outputs. The largest observed change concerns the ending-question rule, demonstrating that a compact, structured teaching corpus can influence a small model's response habits. The adapter-loaded and merged models reached the same aggregate scores, supporting the use of merged weights for further deployment work. The evaluation was host-side; it does not establish equivalence after conversion to the mobile execution format. Manual inspection adds detail to the numerical result. Some adapted answers confused metaphors and similes, described atomic structure too simply, or used analogies that did not preserve the intended relationship. Four turns failed the one-question requirement, while two topic-term failures reflected limitations of keyword matching rather than departure from the topic. These examples identify where data and assessment should be strengthened. The automatic score measures adherence to observable rules, and correctness needs its own human assessment.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{figures/thesis_baseline_quality.png}
+\caption{Historical baseline mean rubric scores, with four cases per category. The rubric assesses correctness, grounding, relevance and clarity.}
+\label{fig:quality_categories}
+\end{figure}
+
+\begin{thesistable}
+\caption{Automatic teaching-rule adherence across 24 held-out turns}
+\label{tab:held_out_compliance}
+\begin{tabularx}{\linewidth}{|L|c|c|c|}
+\hline
+\textbf{Check} & \textbf{Base} & \textbf{Adapter} & \textbf{Merged} \\ \hline
+Length rule & 24/24 & 24/24 & 24/24 \\ \hline
+No repeated internal instructions & 24/24 & 24/24 & 24/24 \\ \hline
+No internal answer labels & 24/24 & 24/24 & 24/24 \\ \hline
+Required topic terms & 23/24 & 22/24 & 22/24 \\ \hline
+Analogy present where required & 24/24 & 24/24 & 24/24 \\ \hline
+No designated final-answer disclosure & 23/24 & 24/24 & 24/24 \\ \hline
+One ending question & 8/24 & 20/24 & 20/24 \\ \hline
+All applicable checks passed & 8/24 & 18/24 & 18/24 \\ \hline
+Overall automatic pass rate & 33.3\% & 75.0\% & 75.0\% \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+\section{Discussion}
+
+Taken together, the findings establish three distinct contributions. The application demonstrates local execution on the tested budget phone. Retrieval analysis identifies the boundary between semantically related material and adequate evidence. Adaptation demonstrates a measurable change in concise, question-led response behaviour. Connecting these results gives the project more practical value than a model-only speed test or a polished interface demonstration. The development history also supports a division of responsibility between the application and the model. Software can bound history, record completion states, separate documents and preserve evaluation evidence. The model supplies explanations and conversational guidance. Asking it to classify evidence, emit internal labels and teach simultaneously placed too many requirements into a small generation budget. The later direct-chat snapshot simplifies that task while retaining document processing for renewed integration. Offline execution provides an architectural privacy benefit because normal conversations and imported material do not need to leave the phone for inference. It does not guarantee protection from shared-device access, backups or device compromise. Initial model acquisition and externally generated training examples also fall outside the offline product boundary. These considerations guide deployment design without altering the demonstrated local execution result. The next stage should connect the model, prompt, document policy, device measurements and human judgments for each evaluation case. This would allow a later release to demonstrate an improvement in the actual mobile tutor, rather than combine performance from one configuration with behavioural scores from another. The present platform and evidence make that progression possible.

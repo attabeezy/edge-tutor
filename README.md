@@ -6,7 +6,7 @@ internet connection at runtime.
 
 ## Current state
 
-`android-mnn/` is the only product application. It supports:
+`android/` is the only product application. It supports:
 
 - on-device PDF ingestion;
 - Arctic ONNX embeddings and cosine-similarity retrieval;
@@ -29,11 +29,12 @@ turns, and topic continuity across four subjects.
 Generate and validate a replacement dataset:
 
 ```powershell
+uv sync
 # Add the key once to the ignored root .env file:
 # DEEPSEEK_API_KEY=your-key
-python training/generate_data.py --passage-bank training/socratic_data --replace
-python training/validate_data.py
-python -m pytest tests/test_tutor_dataset.py -q
+uv run python -m edge_tutor.training.generate_data --replace
+uv run python -m edge_tutor.training.validate_data
+uv run pytest -q
 ```
 
 The generator checks the selected provider key in the process environment,
@@ -42,45 +43,49 @@ a key. It checkpoints episode blueprints and individual passage-condition jobs,
 repairs only failed conversations, and shows resumable progress with tqdm. The
 dataset is replaced only after all 300 traces pass critic and structural checks.
 
-See [training/README.md](training/README.md) for training, evaluation, and
-export instructions.
+See [docs/training.md](docs/training.md) for training, evaluation, and export
+instructions.
 
 ## Android development
 
 Generate the local embedding assets:
 
 ```powershell
-python scripts/export_onnx.py
+uv run --extra export python scripts/export_onnx.py
 ```
 
 Build and test:
 
 ```powershell
-cd android-mnn
+cd android
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat assembleDebug
 ```
 
-See [android-mnn/README.md](android-mnn/README.md) for local model requirements,
+See [android/README.md](android/README.md) for local model requirements,
 installation, and device validation.
 
 ## Repository layout
 
 ```text
 edge-tutor/
-├── android-mnn/             # Android product and on-device runtime
-├── training/                # Dataset generation, training, evaluation, and export
-│   ├── generation/          # Author and critic prompts
-│   ├── teacher_data/        # Unified teacher training, validation, and test data
-│   └── socratic_data/       # Retained until the teacher-data cutover gates pass
-├── scripts/                 # ONNX export, diagnostics, and device capture tools
-├── src/                     # Arctic ONNX parity implementation
-├── tests/                   # Python tests and retrieval fixtures
-├── reports/                 # Historical device and host-side evidence
-├── local/                   # Ignored models, vendor sources, and working notes
-├── data/                    # Ignored source documents and generated indexes
-├── pyproject.toml           # Python project and dependency configuration
-├── uv.lock                  # Locked Python dependencies
+├── android/                  # Android product and on-device runtime
+├── src/edge_tutor/
+│   ├── training/             # Dataset generation, training, evaluation, and export
+│   └── tools/                # ONNX parity and retrieval diagnostics
+├── data/
+│   ├── teacher/              # Training/validation/test data plus held-out eval sets
+│   ├── prompts/              # Author and critic prompts, topic plan
+│   └── fixtures/             # Retrieval test fixtures
+├── scripts/                  # Documentation builds and device diagnostics
+├── tests/                    # Python tests
+├── docs/
+│   ├── reports/              # Device and host-side evidence (figure source)
+│   ├── thesis/               # Thesis LaTeX sources and compiled output
+│   └── papers/               # Journal manuscript and templates
+├── local/                    # Ignored models, datasets, scratch, and working notes
+├── pyproject.toml            # Python project and dependency configuration
+├── uv.lock                   # Locked Python dependencies
 └── README.md
 ```
 
@@ -91,7 +96,7 @@ device evidence.
 ## Repository checks
 
 ```powershell
-python -m pytest tests/test_tutor_dataset.py -q
+uv run pytest -q
 pwsh -File scripts/check_repo_hygiene.ps1
 ```
 

@@ -1,0 +1,8 @@
+case,category,Correctness,Grounding,Relevance,Clarity
+g1,Grounded,1,2,2,1
+g2,Grounded,1,1,1,1
+g3,Grounded,1,1,1,0
+g4,Grounded,0,0,1,0
+
+TOTAL_of_8_per_dim,,3,4,5,2
+overall_pct_of_32,,43.8

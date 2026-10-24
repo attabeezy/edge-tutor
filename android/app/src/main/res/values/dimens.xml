@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="markdown_block_margin">14dp</dimen>
+    <dimen name="markdown_bullet_width">8dp</dimen>
+    <dimen name="markdown_code_margin">10dp</dimen>
+</resources>

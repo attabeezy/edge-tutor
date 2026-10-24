@@ -1,0 +1,4 @@
+score,supported,unsupported,pairwise_ordering,false_accepts_at_full_retention,retained_with_zero_false_accepts
+mean_top5,10,10,0.87,8,6
+top1,10,10,0.9,4,6
+margin,10,10,0.48,10,2

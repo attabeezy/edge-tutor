@@ -1,0 +1,82 @@
+\chapter*{DECLARATION}
+\addcontentsline{toc}{chapter}{Declaration}
+
+We hereby declare that this thesis is our own original work towards the award of the BSc. degree in Telecommunication Engineering and, to the best of our knowledge, contains no material previously published by another person or accepted for the award of another degree of the University, except where due acknowledgement has been made in the thesis.
+
+\vspace{1cm}
+\noindent Noamesi Mary Pomaah (1893322)\par
+\vspace{0.35cm}
+\noindent\begin{tabularx}{\linewidth}{XX}
+................................. & ................................. \\
+Signature & Date
+\end{tabularx}
+
+\vspace{0.65cm}
+\noindent Takyi Michael (1895422)\par
+\vspace{0.35cm}
+\noindent\begin{tabularx}{\linewidth}{XX}
+................................. & ................................. \\
+Signature & Date
+\end{tabularx}
+
+\vspace{0.65cm}
+\noindent Attabra Benjamin Ekow (1886422)\par
+\vspace{0.35cm}
+\noindent\begin{tabularx}{\linewidth}{XX}
+................................. & ................................. \\
+Signature & Date
+\end{tabularx}
+
+\vspace{0.65cm}
+\noindent Certified by:\par
+\noindent Ing. Dr. Francisca Adoma Acheampong (Supervisor)\par
+\vspace{0.35cm}
+\noindent\begin{tabularx}{\linewidth}{XX}
+................................. & ................................. \\
+Signature & Date
+\end{tabularx}
+
+\chapter*{ABSTRACT}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Conversational educational tools can provide explanations and guided practice, but cloud-based operation makes access dependent on connectivity and remote processing. This thesis presents an offline Android application designed to provide conversational study assistance within self-imposed constraints for entry-level smartphones: a 4 GB device-memory class, modest processing capacity and local generation without dependence on a remote inference service. The system combines a language model with approximately 0.8 billion parameters, local PDF processing, compact text representations and persistent conversations. A structured teaching-data workflow adapts the model toward concise explanations, manageable hints and one ending question.
+
+Evaluation examines physical-device feasibility, textbook-support decisions and teaching-rule adherence. Under the adopted resource constraints, approximate deployment accounting totals 569.1 MB, while Android reported 725--977 MB of available system memory during the baseline cases. No memory-related termination was recorded. Disabling internal deliberation produced visible output in all 16 cases of a corrected run, with a median first-output delay of 12.44 seconds. A later run with a 192-token output limit recorded an 8.60-second mean first-output delay and a 25.11-second mean total duration.
+
+Textbook-search experiments identified overlapping similarity scores between supported and unsupported academic questions. On ten held-out questions in each group, a permissive threshold retained all supported questions but accepted eight unsupported questions; a conservative choice retained six supported questions and accepted no unsupported questions. The result motivates a separate support decision alongside passage ranking. Adaptation on 300 teaching conversations increased automatic rule adherence from eight of 24 held-out turns to eighteen of 24, with single-ending-question adherence reaching twenty of 24 turns. Manual review identified remaining factual and analogy issues that require curriculum-focused assessment.
+
+The study establishes a working foundation for local conversational tutoring on budget hardware and demonstrates that targeted data can change a compact model's teaching behaviour. Its evidence supports engineering feasibility and behavioural adaptation, while full mobile-model qualification and student-learning evaluation remain subsequent stages. The resulting platform, training workflow and retained measurements provide a basis for developing offline educational assistance.
+
+\vspace{0.4cm}
+\noindent Keywords: offline tutoring, mobile language models, textbook retrieval, efficient model adaptation, Android, educational AI.
+
+\chapter*{ACKNOWLEDGEMENTS}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+
+We express our sincere gratitude to our project supervisor, Ing. Dr. Francisca Adoma Acheampong, for her guidance, technical insight and support throughout this research. Her constructive feedback helped shape the methodology and refine the evaluation of the project.
+
+We also thank the faculty, laboratory technicians and administrative staff of the Department of Telecommunication Engineering for the academic foundation and support that enabled this work. Finally, we thank our families, colleagues and fellow students for their encouragement and patience during the project.
+
+\chapter*{LIST OF ABBREVIATIONS}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+
+\begin{center}
+\singlespacing
+\begin{tabularx}{\linewidth}{|l|X|}
+\hline
+\textbf{Abbreviation} & \textbf{Meaning} \\ \hline
+AI & Artificial Intelligence \\ \hline
+CPU & Central Processing Unit \\ \hline
+GB & Gigabyte \\ \hline
+HQQ & Half-Quadratic Quantization \\ \hline
+ITS & Intelligent Tutoring System \\ \hline
+LoRA & Low-Rank Adaptation \\ \hline
+MB & Megabyte \\ \hline
+MNN & Mobile Neural Network \\ \hline
+ONNX & Open Neural Network Exchange \\ \hline
+PDF & Portable Document Format \\ \hline
+QLoRA & Quantized Low-Rank Adaptation \\ \hline
+RAG & Retrieval-Augmented Generation \\ \hline
+RAM & Random Access Memory \\ \hline
+\end{tabularx}
+\end{center}

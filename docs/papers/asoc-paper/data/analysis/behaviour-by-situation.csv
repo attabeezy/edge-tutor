@@ -1,0 +1,5 @@
+situation,turns,base_pass,adapter_pass,merged_pass
+fresh_explanation,4,3,3,3
+helpful_analogy,4,1,2,2
+stuck_pushback,8,2,7,7
+topic_continuity,8,2,6,6

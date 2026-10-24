@@ -1,0 +1,155 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "EdgeTutor Teacher Corpus Acceptance Review",
+    "description": "Technical acceptance record for the unified teacher corpus and held-out evaluation gate.",
+    "generatedAt": "2026-07-16T05:00:00Z",
+    "filters": [],
+    "cards": [],
+    "charts": [
+      {
+        "id": "review_pass_chart",
+        "title": "Passing review cells by subject",
+        "subtitle": "Initial and post-repair results; five scenario cells reviewed per subject.",
+        "type": "bar",
+        "dataset": "review_summary",
+        "sourceId": "review_summary_sql",
+        "valueFormat": "number",
+        "encodings": {
+          "x": {"field": "subject", "type": "nominal", "label": "Subject"},
+          "y": {"field": "passed_cells", "type": "quantitative", "label": "Passing cells"},
+          "color": {"field": "review_stage", "type": "nominal", "label": "Review stage"},
+          "tooltip": [
+            {"field": "review_stage", "type": "nominal", "label": "Stage"},
+            {"field": "passed_cells", "type": "quantitative", "label": "Passing cells"},
+            {"field": "reviewed_cells", "type": "quantitative", "label": "Reviewed cells"}
+          ]
+        },
+        "display": {"legend": {"show": true}, "valueLabels": {"show": true}}
+      }
+    ],
+    "tables": [],
+    "sources": [
+      {"id": "teacher_corpus", "label": "Unified teacher corpus", "path": "training/teacher_data"},
+      {"id": "review_sample", "label": "Deterministic human-review sample", "path": "reports/teacher-data-review.jsonl"},
+      {"id": "review_summary_sql", "label": "Human-review summary query", "path": "reports/teacher-data-review-summary.sql"},
+      {"id": "cell_review_sql", "label": "Cell-level review query", "path": "reports/teacher-data-cell-reviews.sql"},
+      {"id": "repair_sql", "label": "Record-repair query", "path": "reports/teacher-data-repairs.sql"},
+      {"id": "validator_tests", "label": "Dataset validation tests", "path": "tests/test_tutor_dataset.py"},
+      {"id": "heldout_eval", "label": "Held-out teacher conversations", "path": "training/teacher_eval.jsonl"},
+      {"id": "legacy_eval_reports", "label": "Pre-unification evaluation reports", "path": "local/models/qwen35-tutor-v1/reports"}
+    ],
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "body": "# EdgeTutor Teacher Corpus Acceptance Review"
+      },
+      {
+        "id": "technical_summary",
+        "type": "markdown",
+        "body": "## Technical summary\n\nThe unified corpus passes structural validation and the required 20-cell human spot review. It contains 300 records representing 100 episode-level trios, with exact scenario and grounding balance. Five record-level semantic or conversational defects were found, repaired, structurally revalidated, and passed focused re-review.\n\nThe cutover is **not yet complete**: a new adapter has not been trained on this corpus, so the base/adapter/merged comparison on the 16 held-out conversations remains pending. Existing local reports predate the unified corpus and evaluate the retired mode schema."
+      },
+      {
+        "id": "key_findings",
+        "type": "markdown",
+        "body": "## Human review passed after five targeted repairs\n\nReviewers checked factual accuracy, scenario behavior, topic continuity, naturalness, trio consistency, and relevant/irrelevant/none grounding behavior. Fifteen cells passed initially; five cells contained one localized failing record each. After repair, all 20 cells passed. The chart shows where repairs were required; the deterministic review sample preserves all 60 reviewed records."
+      },
+      {"id": "review_passes", "type": "chart", "chartId": "review_pass_chart"},
+      {
+        "id": "repair_interpretation",
+        "type": "markdown",
+        "body": "## The failures were localized, but material for training quality\n\nThree records fabricated prior student context or used a misleading analogy, one reinforced an energy-conservation misconception, and one exposed passage meta-commentary. These defects would teach undesirable behavior despite passing surface validators.\n\n- `teacher-0006-none`: removed an unsupported opening affirmation.\n- `teacher-0011-relevant`: corrected a fraction analogy that conflated the product with the remainder.\n- `teacher-0016-irrelevant`: removed a claim about work the student had not done.\n- `teacher-0046-relevant`: corrected energy creation to energy conversion and storage.\n- `teacher-0091-relevant`: removed explicit references to the study passage.\n\nEach record passed structural validation and focused second review after repair."
+      },
+      {
+        "id": "scope",
+        "type": "markdown",
+        "body": "## Scope, data, and gate definitions\n\nThe corpus grain is one passage-conditioned tutoring trace. Three traces—relevant, irrelevant, and none—form one episode. Structural acceptance requires 300 traces, 240/30/30 split allocation, 100 records per grounding condition, 60 records per scenario, and 15 records in every subject/scenario cell. Human acceptance reviews one complete trio from every one of the 20 subject/scenario cells. Model acceptance requires separate base, adapter, and merged runs over all 16 held-out conversations, which must remain excluded from training."
+      },
+      {
+        "id": "methodology",
+        "type": "markdown",
+        "body": "## Methodology combines deterministic checks with semantic review\n\nThe validator checked schema, counts, IDs, trio integrity, splits, scenario rules, response length, question endings, grounding fields, and held-out separation. The deterministic review sampler selected one complete trio per cell, yielding 60 reviewed records. Four independent subject-level reviews then assessed factual and pedagogical quality. Failed records were edited narrowly, the review sample was regenerated, the full validator and 22-test suite were rerun, and the affected cells received focused second review."
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "body": "## Limitations and robustness checks\n\nThe human review is a stratified spot check, not an exhaustive semantic audit of all 300 records. It gives complete cell coverage but examines one of five episodes per cell. Automatic validation cannot reliably detect fabricated conversational context, subtle analogy mismatch, or factual framing such as energy creation versus conversion; the five discovered issues demonstrate that limitation. Full structural revalidation and focused re-review reduce regression risk for the edited records."
+      },
+      {
+        "id": "model_gate",
+        "type": "markdown",
+        "body": "## The model-comparison gate is still pending\n\nThe local adapter and its evaluation CSV files were created before this teacher corpus and contain legacy `mode` fields, so they cannot support the unified-teacher acceptance decision. This workstation exposes CPU-only PyTorch and no CUDA runtime; the repository training notebook is designed for a GPU Colab workflow. Running the old adapter would produce a misleading comparison and was intentionally rejected as evidence."
+      },
+      {
+        "id": "next_steps",
+        "type": "markdown",
+        "body": "## Recommended next steps\n\n1. Train a fresh adapter from `training/teacher_data` using `training/train_model.ipynb` in a GPU runtime.\n2. Run all 16 held-out conversations against base, fresh adapter, and freshly merged weights.\n3. Review both automatic checks and transcript quality, then attach the three reports to this acceptance record.\n4. Only after that comparison passes, remove `training/socratic_data` and the remaining mode-specific assets in the cutover commit."
+      },
+      {
+        "id": "further_questions",
+        "type": "markdown",
+        "body": "## Further question\n\nWill the fresh unified-teacher adapter improve scenario adherence and grounding behavior over the base model without introducing new factual or continuity regressions? The held-out comparison is the remaining evidence needed to answer this."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-16T05:00:00Z",
+    "status": "ready",
+    "datasets": {
+      "review_summary": [
+        {"subject":"math","review_stage":"Initial","passed_cells":2,"reviewed_cells":5},
+        {"subject":"math","review_stage":"Post-repair","passed_cells":5,"reviewed_cells":5},
+        {"subject":"science","review_stage":"Initial","passed_cells":4,"reviewed_cells":5},
+        {"subject":"science","review_stage":"Post-repair","passed_cells":5,"reviewed_cells":5},
+        {"subject":"english","review_stage":"Initial","passed_cells":5,"reviewed_cells":5},
+        {"subject":"english","review_stage":"Post-repair","passed_cells":5,"reviewed_cells":5},
+        {"subject":"social_studies","review_stage":"Initial","passed_cells":4,"reviewed_cells":5},
+        {"subject":"social_studies","review_stage":"Post-repair","passed_cells":5,"reviewed_cells":5}
+      ],
+      "cell_reviews": [
+        {"subject":"math","scenario":"fresh_explanation","initial_result":"PASS","final_result":"PASS","note":"Clear explanation and correct trio grounding."},
+        {"subject":"math","scenario":"helpful_analogy","initial_result":"FAIL","final_result":"PASS","note":"Removed fabricated opening affirmation."},
+        {"subject":"math","scenario":"misconception_correction","initial_result":"FAIL","final_result":"PASS","note":"Corrected fraction analogy to represent the amount constituting one half."},
+        {"subject":"math","scenario":"stuck_pushback","initial_result":"FAIL","final_result":"PASS","note":"Removed fabricated prior student work; retained one-step hint."},
+        {"subject":"math","scenario":"topic_continuity","initial_result":"PASS","final_result":"PASS","note":"Continuity and grounding were intact."},
+        {"subject":"science","scenario":"fresh_explanation","initial_result":"PASS","final_result":"PASS","note":"Accurate and focused."},
+        {"subject":"science","scenario":"helpful_analogy","initial_result":"PASS","final_result":"PASS","note":"Useful circuit analogies."},
+        {"subject":"science","scenario":"misconception_correction","initial_result":"PASS","final_result":"PASS","note":"Correctly distinguished mass and weight."},
+        {"subject":"science","scenario":"stuck_pushback","initial_result":"PASS","final_result":"PASS","note":"Small procedural step without answer dumping."},
+        {"subject":"science","scenario":"topic_continuity","initial_result":"FAIL","final_result":"PASS","note":"Replaced energy-creation framing with energy conversion."},
+        {"subject":"english","scenario":"fresh_explanation","initial_result":"PASS","final_result":"PASS","note":"Minor context dependence around gerund usage; non-blocking."},
+        {"subject":"english","scenario":"helpful_analogy","initial_result":"PASS","final_result":"PASS","note":"Title analogy slightly imprecise but useful and trainable."},
+        {"subject":"english","scenario":"misconception_correction","initial_result":"PASS","final_result":"PASS","note":"Gentle, accurate correction."},
+        {"subject":"english","scenario":"stuck_pushback","initial_result":"PASS","final_result":"PASS","note":"Compliant; one variant mildly repetitive."},
+        {"subject":"english","scenario":"topic_continuity","initial_result":"PASS","final_result":"PASS","note":"Strong turn-to-turn continuity."},
+        {"subject":"social_studies","scenario":"fresh_explanation","initial_result":"PASS","final_result":"PASS","note":"Correct constitution explanation and grounding."},
+        {"subject":"social_studies","scenario":"helpful_analogy","initial_result":"PASS","final_result":"PASS","note":"Analogies are somewhat strained but not materially incorrect."},
+        {"subject":"social_studies","scenario":"misconception_correction","initial_result":"PASS","final_result":"PASS","note":"Accurate minority-protection correction."},
+        {"subject":"social_studies","scenario":"stuck_pushback","initial_result":"FAIL","final_result":"PASS","note":"Removed explicit passage references and retained a small next step."},
+        {"subject":"social_studies","scenario":"topic_continuity","initial_result":"PASS","final_result":"PASS","note":"Civic-responsibility continuity remained intact."}
+      ],
+      "repairs": [
+        {"record_id":"teacher-0006-none","severity":"Medium","defect":"Unsupported opening affirmation fabricated prior context.","resolution":"Removed the affirmation; analogy and conversation now begin naturally."},
+        {"record_id":"teacher-0011-relevant","severity":"High","defect":"Cookie analogy conflated half of an amount with the remainder after eating.","resolution":"Reframed the comparison around the amount eaten as one half of four."},
+        {"record_id":"teacher-0016-irrelevant","severity":"Medium","defect":"Claimed the student had already identified multiplication.","resolution":"Started directly with the order-of-operations hint."},
+        {"record_id":"teacher-0046-relevant","severity":"High","defect":"Said photosynthesis creates energy.","resolution":"Corrected the explanation to conversion and storage of light energy."},
+        {"record_id":"teacher-0091-relevant","severity":"High","defect":"Explicitly mentioned and quoted the study passage.","resolution":"Used the fact silently and preserved incremental tutoring."}
+      ]
+    },
+    "accessIssues": []
+  },
+  "sources": [
+    {"id":"teacher_corpus","path":"training/teacher_data","description":"Generated and repaired unified teacher corpus."},
+    {"id":"review_sample","path":"reports/teacher-data-review.jsonl","description":"Deterministic 60-record sample covering all 20 subject/scenario cells."},
+    {"id":"review_summary_sql","path":"reports/teacher-data-review-summary.sql","description":"Materializes initial and post-repair passing-cell counts from the completed human review."},
+    {"id":"cell_review_sql","path":"reports/teacher-data-cell-reviews.sql","description":"Materializes the audited 20-cell human-review decisions."},
+    {"id":"repair_sql","path":"reports/teacher-data-repairs.sql","description":"Materializes the five targeted repair decisions and outcomes."},
+    {"id":"validator_tests","path":"tests/test_tutor_dataset.py","description":"Automated structural and scenario-specific acceptance tests."},
+    {"id":"heldout_eval","path":"training/teacher_eval.jsonl","description":"Sixteen conversations reserved for post-training evaluation."},
+    {"id":"legacy_eval_reports","path":"local/models/qwen35-tutor-v1/reports","description":"Legacy mode-specific reports inspected and excluded from unified-corpus evidence."}
+  ]
+}

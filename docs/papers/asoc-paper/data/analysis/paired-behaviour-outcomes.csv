@@ -1,0 +1,5 @@
+base_pass,adapter_pass,turn_count
+False,False,5
+False,True,11
+True,False,1
+True,True,7

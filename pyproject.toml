@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "edge-tutor"
 version = "0.1.0"
@@ -23,12 +27,27 @@ training = [
     "torch==2.10.0",
     "transformers==4.57.6",
 ]
+docs = [
+    "matplotlib>=3.9,<4",
+    "pymupdf>=1.24,<2",
+    "reportlab>=4,<5",
+]
+
+[project.scripts]
+edgetutor-generate = "edge_tutor.training.generate_data:main"
+edgetutor-validate = "edge_tutor.training.validate_data:main"
+edgetutor-evaluate = "edge_tutor.training.evaluate_model:main"
+edgetutor-merge = "edge_tutor.training.merge_model:main"
 
 [dependency-groups]
 dev = ["pytest==8.2.2"]
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/edge_tutor"]
+
 [tool.uv]
-package = false
+package = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

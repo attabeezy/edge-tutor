@@ -1,0 +1,15 @@
+{
+  "base_model": "Qwen/Qwen3.5-0.8B",
+  "base_model_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "corpus_fingerprint": "efad4ea7a38da7d9",
+  "corpus_hashes": {
+    "test.jsonl": "588639207e836e9d6ebd2821ae18fa36e3ffd3538084c9e99fd8cb929c94ebe2",
+    "train.jsonl": "ad461bee75a911085cd7a91a2997f9f655a54216bd6cff87d24042aa9eb96c3e",
+    "validation.jsonl": "e7185f423bcc2715861445b687ec9ba6277e4e506b694bf328ee5314168c421a"
+  },
+  "dataset_schema": "teacher_v1",
+  "seed": 42,
+  "trainer_revision": "3d661f4bec64d5ae19a621f028da305446c84c96",
+  "training_rows": 240,
+  "training_split": "train.jsonl"
+}

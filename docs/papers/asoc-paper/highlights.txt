@@ -1,0 +1,4 @@
+The tutor generates study responses locally on a 4 GB Android phone.
+Three investigations examine device operation, retrieval and response behaviour.
+Similarity thresholds trade textbook support against false acceptance.
+Fine-tuning increased response-rule adherence from 8/24 to 18/24 turns.

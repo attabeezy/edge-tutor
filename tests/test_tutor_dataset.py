@@ -10,8 +10,8 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TRAINING_DIR = ROOT / "training"
-DATA_DIR = TRAINING_DIR / "teacher_data"
+TRAINING_DIR = ROOT / "src" / "edge_tutor" / "training"
+DATA_DIR = ROOT / "data" / "teacher"
 
 
 def load_module(name: str, path: Path):
@@ -29,7 +29,7 @@ def test_static_teacher_dataset_validates():
     assert len(checked_in) == 300
     validator.validate(checked_in)
     for evaluation_name in ("teacher_eval.jsonl", "teacher_regressions.jsonl"):
-        validator.validate_held_out_separation(checked_in, TRAINING_DIR / evaluation_name)
+        validator.validate_held_out_separation(checked_in, DATA_DIR / evaluation_name)
     sample = validator.review_sample(checked_in)
     assert len(sample) == 60
     assert set(Counter((row["subject"], row["scenario"]) for row in sample).values()) == {3}

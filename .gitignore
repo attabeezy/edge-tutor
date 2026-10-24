@@ -57,9 +57,10 @@ PROJECT.md
 __pycache__/
 *.py[cod]
 *$py.class
-/training/.generate_teacher_data.state.jsonl
-/training/.generate_teacher_data.v2.state.jsonl
-/training/.generate_teacher_data.v3.state.jsonl
+/data/teacher/.generate_teacher_data.state.jsonl
+/data/teacher/.generate_teacher_data.v2.state.jsonl
+/data/teacher/.generate_teacher_data.v3.state.jsonl
+/data/teacher/.generate_data.state.jsonl
 
 # OS files
 .DS_Store
@@ -67,49 +68,81 @@ Thumbs.db
 
 # Logs
 *.log
+*.blg
+
+# LaTeX intermediate files
+*.aux
+*.bbl
+*.fls
+*.fdb_latexmk
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
 
 # Large model files — copy manually before build (see android/README.md)
 *.gguf
-# Machine-local vendor sources and model files
+# Machine-local vendor sources, model files, datasets, and scratch output
 /local/
-data/index/
-data/raw/
-android/app/src/main/assets/*.gguf
-android/app/src/main/assets/*.onnx
-android/app/src/main/assets/*.txt
-# android-mnn — ignore build artefacts and large binaries, track source code
-android-mnn/.gradle/
-android-mnn/build/
-android-mnn/app/build/
-android-mnn/app/.cxx/
-android-mnn/local.properties
-android-mnn/.idea/
-android-mnn/.kotlin/
+# android — ignore build artefacts and large binaries, track source code
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+android/.idea/
+android/.kotlin/
 # MNN native library (~7 MB) — built from local/MNN/ source tree
-android-mnn/app/src/main/jniLibs/**/*.so
+android/app/src/main/jniLibs/**/*.so
 # MNN model weight files (~516 MB) — pushed to device via adb, or bundled
 # in assets/mnn_model/ (see assets/README.txt); *.mnn etc. above only match
 # files directly under assets/, so the bundled subdirectory needs its own rule.
-android-mnn/app/src/main/assets/*.mnn
-android-mnn/app/src/main/assets/*.weight
-android-mnn/app/src/main/assets/*.json
-android-mnn/app/src/main/assets/*.onnx
-android-mnn/app/src/main/assets/tokenizer.txt
-android-mnn/app/src/main/assets/mnn_model/
+android/app/src/main/assets/*.gguf
+android/app/src/main/assets/*.mnn
+android/app/src/main/assets/*.weight
+android/app/src/main/assets/*.json
+android/app/src/main/assets/*.onnx
+android/app/src/main/assets/*.txt
+android/app/src/main/assets/tokenizer.txt
+android/app/src/main/assets/mnn_model/
 notebooks/
 
 # Local device/UI captures. Curated product images must use a descriptive name
 # outside these adb/test capture patterns.
 /edgetutor_mnn_*.png
 /edgetutor_picker*.png
-/android-mnn/edgetutor-*.png
-/android-mnn/validation_*.png
+/android/edgetutor-*.png
+/android/validation_*.png
 /edgetutor-device-test.txt
 
 # Python/Linting
 .ruff_cache/
 /build/
 *.egg-info/
+
+# Generated LaTeX figures; the Markdown companion keeps its PNG copies
+# regenerate with: uv run --extra docs python scripts/build_thesis.py
+docs/thesis/latex/figures/
+docs/thesis/latex/main.pdf
+docs/thesis/figures/*.pdf
+
+# Transient device log captures
+docs/reports/android-log-capture/
+
+# Third-party sample papers kept locally for writing reference only
+docs/papers/asoc-paper/sample/
+
+# Elsevier manuscript: ignore LaTeX build artefacts, track main.tex,
+# references.bib, class files, figs/ vectors and main.pdf (review output)
+docs/papers/asoc-paper/*.aux
+docs/papers/asoc-paper/*.bbl
+docs/papers/asoc-paper/*.blg
+docs/papers/asoc-paper/*.out
+docs/papers/asoc-paper/*.fls
+docs/papers/asoc-paper/*.fdb_latexmk
+docs/papers/asoc-paper/*.synctex.gz
+docs/papers/asoc-paper/*.abs
 
 # Session/Project tracking docs (if temporary)
 next_steps_gemini.md

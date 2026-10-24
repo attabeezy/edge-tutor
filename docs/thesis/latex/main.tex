@@ -1,0 +1,94 @@
+\documentclass[12pt]{report}
+
+\usepackage[utf8]{inputenc}
+% Reference thesis: 12 pt Nimbus Roman No9L, a Times-style serif.
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage[a4paper,left=31.75mm,right=25.4mm,top=25.4mm,bottom=25.4mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage[section]{placeins}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,fit,positioning}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% Standard 1.5 line spacing
+\onehalfspacing
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\titleformat{\chapter}[display]{\normalfont\Large\bfseries}{\chaptertitlename~\thechapter}{12pt}{\Large}
+\titlespacing*{\chapter}{0pt}{0pt}{24pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\captionsetup{font=normalsize,labelfont=bf,labelsep=colon,justification=centering}
+\captionsetup[table]{position=top,skip=10pt}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\arrayrulewidth}{0.4pt}
+\newenvironment{thesistable}{\begin{table}[htbp]\centering\singlespacing}{\end{table}}
+
+% Standard centered page numbering in footer
+\pagestyle{plain}
+
+\renewcommand{\contentsname}{Table of Contents}
+\renewcommand{\bibname}{References}
+
+\begin{document}
+
+% ===== Title Page =====
+\input{title.tex}
+
+% ===== Front Matter =====
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\input{frontmatter.tex}
+
+% Table of Contents, List of Figures, List of Tables
+\clearpage
+\tableofcontents
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+
+% ===== Main Content =====
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{ch1_introduction.tex}
+\input{ch2_literature_review.tex}
+\input{ch3_methodology.tex}
+\input{ch4_results_discussion.tex}
+\input{ch5_conclusion.tex}
+
+% ===== References =====
+\clearpage
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{References}
+
+% ===== Appendices =====
+\clearpage
+\input{appendices.tex}
+
+\end{document}

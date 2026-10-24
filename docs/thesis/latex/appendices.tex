@@ -1,0 +1,34 @@
+\appendix
+
+\chapter{CONFIGURATIONS AND REPRODUCIBILITY}
+
+The project developed through several configurations, each with its own evidence. Table~\ref{tab:configuration_ledger} preserves the main distinctions. Measurements from these stages should remain associated with their original model and response policy. In particular, later display changes do not retroactively change the quality or timing of an earlier answer.
+
+\begin{thesistable}
+\caption{Principal development stages and associated evidence}
+\label{tab:configuration_ledger}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{0.28\linewidth}|L|}
+\hline
+\textbf{Development stage} & \textbf{Configuration and evidence} \\ \hline
+Historical device baseline & Four-bit base model, textbook-answer labels and bounded prompt policy; 16 raw answers, timing and memory records, and a manual rubric assessment. \\ \hline
+June 28 runtime experiments & Disabled internal deliberation and later a 192-token output cap; visible-output and routing observations on the phone. \\ \hline
+Teacher-focused adaptation & 300 conversations and one-pass low-rank training; 24-turn host comparison of the base, adapter-loaded and merged models. \\ \hline
+Later application snapshot & Direct questions with bounded recent history, grouped display updates and equation formatting; document ingestion retained for further integration. \\ \hline
+\end{tabularx}
+\end{thesistable}
+
+Source code, teaching data, evaluator fixtures and non-sensitive reports form the reproducible core of the project. Large model packages, native runtime binaries and source textbooks are acquired separately. Reproduction therefore requires the recorded model revision and data fingerprints as well as the development dependencies and evaluation device.
+
+The preparation sequence begins by validating the teaching corpus and running the supporting software checks. The mobile application is then built with the required language-model and embedding assets, installed on the named device and evaluated under a recorded configuration. Raw responses and timing records should be preserved in a new dated report rather than replacing an earlier run. The training record identifies the base model and corpus used for adaptation.
+
+Each evaluation record should connect the question, model, prompt, document version, device, answer and human scores with available memory and timing. Keeping these details together supports comparison between versions.
+
+\chapter{ASSESSMENT PROCEDURES}
+
+The manual baseline rubric assigns zero, one or two points for correctness, grounding, relevance and clarity. A correct answer must be factually and mathematically consistent. Grounding concerns appropriate use of the textbook and avoidance of unsupported attribution. Relevance concerns whether the response addresses the student's request, while clarity concerns readability and internal coherence. Blank outputs receive zero across all four dimensions.
+
+The automatic teaching evaluator checks the response constraints applicable to each held-out turn. Its composite result requires all applicable rules to pass, including one ending question, a bounded response length and avoidance of designated final answers where the scenario requires a hint. Turns without a forbidden final answer do not constitute an additional test of withholding under pressure. The reported non-disclosure count should therefore be interpreted as a whole-evaluator check, rather than as 24 separate pressure scenarios.
+
+Future human review should examine factual correctness, explanation value, suitability of the next question, analogy fidelity and use of context. At least two reviewers should score responses independently before reconciling disagreements. The cases used to select a retrieval threshold or revise teaching examples should be separated from the final release evaluation.
+
+Demonstration media can show how a user imports material, starts a session or reads a mathematical response. If a demonstration uses a prewritten reply, that status should remain visible. Such media support presentation of the application but do not replace observations of model-generated answers.

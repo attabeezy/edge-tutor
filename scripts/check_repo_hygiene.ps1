@@ -12,9 +12,9 @@ $forbiddenPatterns = @(
     '^android/build/',
     '^android/.gradle/',
     '^android/.idea/',
-    '^training/tutor/',
-    '^src/rag/',
-    '^reports/(android-mnn|python|tutor)/',
+    '^src/.*/__pycache__/',
+    '^docs/reports/android-log-capture/',
+    '^docs/papers/asoc-paper/.*\.(aux|bbl|blg|out|fls|fdb_latexmk|synctex\.gz|abs)$',
     '^[^/]+\.(png|log)$'
 )
 

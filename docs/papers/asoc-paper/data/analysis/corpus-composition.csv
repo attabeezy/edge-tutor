@@ -1,0 +1,4 @@
+split,conversations,groups,concepts,tutor_turns,min_words,median_words,max_words,relevant,irrelevant,no_passage
+train,240,80,80,504,10,34.0,90,80,80,80
+validation,30,10,10,64,18,35.0,55,10,10,10
+test,30,10,10,61,21,37,59,10,10,10

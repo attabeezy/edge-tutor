@@ -14,9 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from src.arctic_onnx import (  # noqa: E402
+from edge_tutor import paths  # noqa: E402
+from edge_tutor.tools.arctic_onnx import (  # noqa: E402
     ArcticOnnxEmbedder,
     Chunk,
     cosine_top_k,
@@ -238,12 +239,12 @@ def write_report(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=Path, default=Path("local/models/arctic.onnx"))
-    parser.add_argument("--vocab", type=Path, default=Path("local/models/vocab.txt"))
-    parser.add_argument("--pdf", type=Path, default=Path("data/raw/CalculusMadeEasy.pdf"))
-    parser.add_argument("--cases", type=Path, default=Path("tests/calculus_routing_cases.json"))
-    parser.add_argument("--cache", type=Path, default=Path("data/index/CalculusMadeEasy_arctic_android_style.npz"))
-    parser.add_argument("--output", type=Path, default=Path("reports/python-calculus-routing-onnx"))
+    parser.add_argument("--model", type=Path, default=paths.LOCAL_DIR / "models" / "arctic.onnx")
+    parser.add_argument("--vocab", type=Path, default=paths.LOCAL_DIR / "models" / "vocab.txt")
+    parser.add_argument("--pdf", type=Path, default=paths.LOCAL_DIR / "data" / "raw" / "CalculusMadeEasy.pdf")
+    parser.add_argument("--cases", type=Path, default=paths.DATA_DIR / "fixtures" / "calculus_routing_cases.json")
+    parser.add_argument("--cache", type=Path, default=paths.LOCAL_DIR / "data" / "index" / "CalculusMadeEasy_arctic_android_style.npz")
+    parser.add_argument("--output", type=Path, default=paths.REPO_ROOT / "docs" / "reports" / "python-calculus-routing-onnx")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--rebuild", action="store_true")
     args = parser.parse_args()

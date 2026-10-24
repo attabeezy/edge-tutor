@@ -2,14 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from training import evaluate_model
+from edge_tutor.training import evaluate_model
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_teacher_evaluation_has_sixteen_core_cases() -> None:
-    rows = evaluate_model.load_rows(ROOT / "training" / "teacher_eval.jsonl")
+    rows = evaluate_model.load_rows(ROOT / "data" / "teacher" / "teacher_eval.jsonl")
     assert len(rows) == 16
     assert {row["subject"] for row in rows} == {"english", "math", "science", "social_studies"}
     assert {row["scenario"] for row in rows} == {
@@ -18,7 +18,7 @@ def test_teacher_evaluation_has_sixteen_core_cases() -> None:
 
 
 def test_teacher_regressions_cover_known_failures_and_misconceptions() -> None:
-    rows = evaluate_model.load_rows(ROOT / "training" / "teacher_regressions.jsonl")
+    rows = evaluate_model.load_rows(ROOT / "data" / "teacher" / "teacher_regressions.jsonl")
     assert len(rows) == 7
     assert {row["id"] for row in rows} == {
         "regression-simile-example",

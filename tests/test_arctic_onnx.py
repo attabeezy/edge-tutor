@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.arctic_onnx import (
+from edge_tutor.tools.arctic_onnx import (
     ArcticOnnxEmbedder,
     AndroidWordPieceTokenizer,
     DIM,
@@ -10,8 +10,9 @@ from src.arctic_onnx import (
     chunk_words,
 )
 
-MODEL = Path("local/models/arctic.onnx")
-VOCAB = Path("local/models/vocab.txt")
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "local" / "models" / "arctic.onnx"
+VOCAB = ROOT / "local" / "models" / "vocab.txt"
 
 
 def test_tokenizer_emits_android_shaped_int64_inputs():

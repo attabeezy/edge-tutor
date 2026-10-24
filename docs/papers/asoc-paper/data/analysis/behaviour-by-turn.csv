@@ -1,0 +1,7 @@
+model,turn,cases,passes
+base,1,16,6
+base,2,8,2
+adapter,1,16,11
+adapter,2,8,7
+merged,1,16,11
+merged,2,8,7

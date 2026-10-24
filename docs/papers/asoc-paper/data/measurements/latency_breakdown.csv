@@ -1,0 +1,5 @@
+category,n_cases,mean_prefill_s,mean_decode_s,mean_visible_ttft_s,mean_total_s
+GROUNDED,4,13.07,24.85,14.33,40.36
+FOLLOW_UP,4,17.73,62.8,20.76,86.2
+UNSUPPORTED_ACADEMIC,4,12.45,25.26,13.94,40.34
+NON_ACADEMIC,4,11.15,42.37,12.14,57.72

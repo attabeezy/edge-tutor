@@ -1,0 +1,4 @@
+run,cases,visible_onsets,onset_mean_s,onset_median_s,total_min_s,total_median_s,total_max_s,above_30_s,above_60_s
+baseline,16,12,14.755583333333334,14.144,13.642,45.1315,127.839,10,6
+reasoning-disabled,16,16,12.79925,12.4415,11.694,26.858,99.817,6,1
+capped-192,16,16,8.5965625,7.7295,3.984,28.0685,44.826,8,0
