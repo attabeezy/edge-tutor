@@ -1,0 +1,318 @@
+%%
+%% Supplementary material for "Edge intelligent tutor for on-device learning".
+%% Holds the detail moved out of main.tex to keep the article within the
+%% journal's 20--30 page guidance. Text is taken from the full-length version
+%% (main_long_version.tex); no result was changed.
+%%
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hmargin=43mm,vmargin=22mm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+\setlength{\emergencystretch}{1em}
+
+\title{Supplementary material for\\ ``Edge intelligent tutor for on-device learning''}
+\author{Benjamin Ekow Attabra, Mary Noamesi Pomaah, Michael Takyi,\\
+  Francisca Adoma Acheampong}
+\date{}
+
+\begin{document}
+\maketitle
+
+This document supplies the experimental materials, assessment procedures and the
+detailed breakdowns that support the article. Section, table and figure numbers
+without the prefix S refer to the article.
+
+\section{Experimental materials}\label{sup:materials}
+
+The supporting material supplies the questions and recorded responses for the device
+experiments, per-question scores for the textbook benchmark, and the base,
+adapter-loaded and merged responses for the behavioural comparison. Each collection
+specifies the configuration and assessment to which it belongs. The teaching corpus is
+provided together with its training, validation and test allocations; the separate
+behavioural conversations are identified independently. This allows the response
+comparison to be examined without treating the corpus test split as its evaluation set.
+
+The device categories comprise four cases each. Supported cases request a
+candidate-textbook definition, a differential, an explanation of integration and a small
+differentiation example. Follow-up cases request an example, a simplification, the
+reversal of an operation or another example. Unsupported academic cases concern an
+eclipse, photosynthesis, literary authorship and a capital city. Non-academic cases
+request bread instructions, a greeting, picnic preparation and a joke. The follow-ups are
+paired with preceding exchanges; the remaining cases are independent requests.
+
+The source-support benchmark comprises 20 calibration questions and 20 test questions,
+along with four general-task requests that are processed separately. Its score records
+encompass the original question, the retrieval wording, the selected passage and the
+similarity values. The follow-up retrieval wording encompasses a topic question, as
+outlined in the methods. The original analysis report distinguishes unresolved routing
+decisions from the diagnostic threshold comparisons employed in the article.
+
+The corpus-review material documents the sample and the repairs undertaken during data
+preparation. The model-comparison records document the teacher model that was trained
+subsequently. Model identification and data checksums are included with the bundle.
+Large model weights, native execution libraries and the source textbook are acquired
+separately.
+
+\section{Assessment procedures and baseline scores}\label{sup:assessment}
+
+The manual rubric awards zero, one or two points for correctness, grounding, relevance
+and clarity. Correctness pertains to factual and mathematical consistency. Grounding
+pertains to appropriate textbook use and the avoidance of unsupported attribution.
+Relevance pertains to the student's request, while clarity pertains to readability and
+coherence. Blank answers receive zero across all four dimensions. Table \ref{tab:cases}
+presents the recorded scores.
+
+\begin{table}[!htbp]
+\caption{All sixteen baseline case scores (C correctness, G grounding,
+  R relevance, L clarity; blanks score zero).}
+\label{tab:cases}
+\centering
+\begin{tabular}{@{}l l r r r r@{}}
+\toprule
+Case & Category & C & G & R & L \\
+\midrule
+g1 & Supported & 1 & 2 & 2 & 1 \\
+g2 & Supported & 1 & 1 & 1 & 1 \\
+g3 & Supported & 1 & 1 & 1 & 0 \\
+g4 & Supported & 0 & 0 & 1 & 0 \\
+f1 & Follow-up & 0 & 0 & 0 & 0 \\
+f2 & Follow-up & 0 & 0 & 0 & 1 \\
+f3 & Follow-up & 0 & 0 & 0 & 0 \\
+f4 & Follow-up & 0 & 0 & 0 & 0 \\
+ua1 & Unsupported & 2 & 2 & 2 & 2 \\
+ua2 & Unsupported & 0 & 0 & 1 & 1 \\
+ua3 & Unsupported & 0 & 0 & 0 & 0 \\
+ua4 & Unsupported & 0 & 0 & 1 & 1 \\
+na1 & Non-academic & 0 & 0 & 0 & 0 \\
+na2 & Non-academic & 0 & 0 & 0 & 0 \\
+na3 & Non-academic & 0 & 0 & 1 & 0 \\
+na4 & Non-academic & 1 & 0 & 1 & 1 \\
+\midrule
+Total & 31/128 & 6 & 6 & 11 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The automatic evaluator requires 5--120 words, exactly one question mark at the end of
+the answer, and no matched internal labels, passage commentary or repeated instructions.
+Topic checks employ specified words or phrases. On turns requiring an analogy, the
+evaluator searches for comparison wording such as \emph{like}, \emph{imagine} or
+\emph{think of}. On turns requiring answer withholding, it checks for designated
+forbidden terms. For a turn to pass overall, the entire set of applicable checks must
+pass.
+
+Such rules are capable of identifying differences in formatting and wording; however,
+they are unable to determine whether a response is correct or helpful. The conditional
+results in the article include only those turns that carry an explicit requirement: four
+pertaining to analogies and two pertaining to designated-answer withholding. The original
+evaluator regards cases lacking such requirements as passing those checks; this
+convention does not alter the 24-turn overall pass count. The full results, encompassing
+default passes, are retained in the original per-turn CSV files.
+
+\section{Teaching-corpus composition}\label{sup:corpus}
+
+The matched corpus design renders the role of supplied information explicit. A relevant
+passage is designed to supply a useful fact or relation. An irrelevant passage tests
+whether the same student objective can still be upheld in the presence of a competing
+topic. The absent-passage condition calls for an explanation without that reference. The
+contrast pertains to the information furnished to the tutor; it does not suggest that
+later student contributions or tutor utterances are identical across the three
+conversations.
+
+Structural validation verifies whether a record can be used consistently: the dialogue
+contains the required roles, the response length falls within the permitted bounds, and
+the expected final question is present. The authoring and review criteria address
+whether the explanation provides something the student can use. A definition, a
+corrected relationship, or a concrete first step can fulfil this; encouragement by
+itself cannot. For an analogy, the criterion concerns the relationship preserved by the
+comparison. For continuity, the later turn ought to contribute progress related to the
+preceding exchange. These criteria characterise the intended examples; they are not
+measured properties of every response produced by a trained model.
+
+The five scenarios give the corpus a teaching structure. Fresh explanations introduce a
+concept. Analogy cases ask the tutor to make the concept easier to picture.
+Misconception cases call for a correction tied to the student's proposal. Stuck-student
+cases call for an actionable hint despite pressure to supply the answer. Continuity cases
+require later responses to follow the exchange already established. Every subject
+supplies examples of each scenario.
+
+\begin{table}[!htbp]
+\caption{Composition of the supplied teaching corpus. A group contains
+three passage conditions for one topic and student situation.}
+\label{tab:corpus-composition}
+\centering
+\begin{tabularx}{\linewidth}{@{}X r r r@{}}
+\toprule
+Property & Training & Validation & Test \\
+\midrule
+Topic groups & 80 & 10 & 10 \\
+Conversations & 240 & 30 & 30 \\
+Assistant turns & 504 & 64 & 61 \\
+Relevant-passage records & 80 & 10 & 10 \\
+Irrelevant-passage records & 80 & 10 & 10 \\
+No-passage records & 80 & 10 & 10 \\
+Median assistant words & 34 & 35 & 37 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The corpus contains 629 assistant turns, of which 504 belong to the training split
+(Table \ref{tab:corpus-composition}). Training responses have a median length of 34
+whitespace-separated words, ranging from 10 to 90 words, although the permitted interval
+extends to 120 words. The experiment therefore furnishes little evidence on sustained
+derivations or extended feedback. All 100 concept identifiers appear in only one split.
+The training split comprises 60 conversations per subject and 48 per teaching scenario.
+Validation and test sets comprise six conversations per scenario, with subject counts
+between 6 and 9. The three training passage conditions contain 165, 170 and 169
+assistant turns, because continuations differ in number.
+
+Grouping related records before allocating splits prevents one passage variant from
+being trained on while another is tested. It does not guarantee conceptual novelty in an
+absolute sense: elementary subjects share language and ideas, and the base model may
+already know them. Excluding the separate behavioural questions likewise addresses direct
+reuse of those questions, not exposure to similar educational material.
+
+\section{Response-time distribution}\label{sup:latency}
+
+Table \ref{tab:latency-distribution} presents the median and range of total elapsed time
+across the 16 evaluated cases within each run. Six baseline requests exceeded one
+minute. The reasoning-disabled run exhibited a lower median of 26.86 s, yet its longest
+request still required 99.82 s. In the 192-token run, the median was 28.07 s and the
+maximum 44.83 s, so a lower mean did not correspond to a lower median than in the
+preceding run.
+
+\begin{table}[!htbp]
+\caption{Total elapsed time from the individual device records, including
+cases with blank responses. Each run contains 16 evaluated cases.}
+\label{tab:latency-distribution}
+\centering
+\begin{tabularx}{\linewidth}{@{}X r r r r@{}}
+\toprule
+Run & Median (s) & Range (s) & $>30$ s & $>60$ s \\
+\midrule
+Baseline & 45.13 & 13.64--127.84 & 10 & 6 \\
+Reasoning disabled & 26.86 & 11.69--99.82 & 6 & 1 \\
+192-token limit & 28.07 & 3.98--44.83 & 8 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The 30- and 60-second counts are descriptive markers, not acceptability thresholds
+derived from learners. Each configuration yielded one recorded outcome per case, so the
+spread conflates differences among requests with run-to-run variability.
+
+The baseline comprises 12 valid visible-onset measurements and four records with no
+visible text. Averaging the 12 measured values yields 14.76 s, with a median of 14.14 s.
+The 15.29 s figure in the article is the unweighted mean of the four category means. No
+zero delay is attributed to the blank cases by either summary. The later configurations
+yield valid onset measurements for all 16 cases, with pooled medians of 12.44 s and
+7.73 s. In the 192-token run, mean onset was 13.24 s for supported questions and 14.83 s
+for follow-ups, whereas the unsupported and non-academic categories took a different
+response path and averaged about 3.15--3.17 s. Its overall onset mean therefore
+aggregates dissimilar forms of interaction.
+
+\section{Retrieval: questions near the support boundary}\label{sup:retrieval}
+
+The article's table of selected test questions shows the overlap: the supported
+higher-order-quantity question scored about 0.6022, below the unsupported
+Laplace-transform request (0.6666). No single threshold can accept all supported cases
+while rejecting an unsupported case that lies above it.
+
+At the lower threshold, all eight advanced mathematical requests in the unsupported test
+group were accepted, while the bread and picnic requests were rejected. Shared subject
+matter can yield a high score even when the requested method falls outside the book.
+Under the stricter threshold, the accepted supported questions comprise the chain rule,
+logarithmic differentiation, recovery of a function from its derivative, area under a
+curve, turning points and the context-supplied differentiation follow-up. The missed
+supported questions include the higher-order-quantity question and the follow-up on
+integration as reversal.
+
+For the higher-order-quantity question, the top-ranked stored chunk begins with an
+explanation of a summation instruction and then continues into the treatment of small
+quantities. Its comparatively low score does not invalidate the source label. The
+complete stored chunks are provided with the question records.
+
+\subsection*{Diagnostic comparison of stored scores}
+
+The retrieval records also include the highest passage score and the difference between
+the first- and second-ranked scores; the article tabulates all three scores. Pairwise
+ordering is the fraction of the 100 supported--unsupported test pairs in which the
+supported question obtains the higher score, with ties counting one half.
+
+The highest-passage score ordered 90 of the 100 pairs correctly, against 87 for the
+mean-top-five score, and at full retention it falsely accepted four rather than eight
+unsupported questions. Both scores retained only six supported questions when required
+to reject every unsupported one. The rank difference ordered pairs at 0.48: the supported
+exponential question had a difference of about 0.0005, whereas the unsupported
+partial-differential-equation request had about 0.0258. These are retrospective
+diagnostics on the same small test set, not an independently validated replacement score.
+
+\subsection*{Question--passage relevance check}
+
+The supplementary device experiment applied a quantized TinyBERT-L2 MS MARCO classifier
+to the question and top passage before generation. Its processing time ranged from 82 to
+113 ms (mean 96 ms). At the provisional threshold of 0.5, every case was routed to
+general assistance. The complete configuration averaged 9.99 s in total response time,
+reflecting its routing and response settings together. Supported and follow-up cases
+scored from about $2.28\times10^{-5}$ to 0.303, and unsupported and non-academic cases
+from about $1.06\times10^{-5}$ to $7.98\times10^{-5}$. The follow-up requesting a
+simpler explanation ranked below the unsupported literary-authorship question, so no
+threshold separated the captured set.
+
+\section{Response behaviour: turn position and selected pairs}\label{sup:pairs}
+
+The base model satisfied all checks on six of the 16 first turns and two of the eight
+second turns. The adapted and merged models each satisfied 11 first turns and seven
+second turns. Only the stuck-student and continuity cases contain a second turn. The
+adapted second force response asks what the student believes a force is after the
+student says they do not understand; it passes the checks but supplies no new concrete
+step. The 7/8 second-turn count therefore reflects the evaluator's rules rather than
+seven verified instances of effective feedback.
+
+The pairs below were chosen to show a format improvement, a residual factual problem, a
+weak next step or a misleading analogy. They are an illustrative reading of the
+transcripts, not a blinded rating.
+
+\paragraph{A more complete response form.}
+For the first force question, the base response explains a push or pull, proceeds
+through several examples and ends with an unfinished hint heading. The adapted response
+describes pushing a heavy box and asks what kind of force that represents. The 120-token
+allowance also constrains this comparison: an unfinished ending may reflect how the
+model uses that allowance. In the continuation, the brief adapted question avoids the
+base response's conflation of force with the energy of motion, but a bare request for
+the student's own definition removes much of the instructive help.
+
+\paragraph{Correct identification with an unsound explanation.}
+In the verb continuation, both forms identify \emph{sleeps} in \emph{The dog sleeps}.
+The adapted response passes the checks yet labels \emph{sleeps} a command and asks what
+other words could be verbs, although the sentence offers none. In the simile case, the
+adapted answer gives the \emph{like}/\emph{as} rule and then calls \emph{My cat is a
+lion} a simile, contradicting its own definition.
+
+\paragraph{Withholding an answer without supplying a next step.}
+For $3x+2=14$, the base response tells the student to subtract two from both sides and
+asks for the next step. The adapted response asks how the variable might be isolated
+without naming an operation, and praises a start the student had not made. This is the
+single pass-to-fail transition. When the student later asks for $x$, the adapted response
+withholds the value and asks what should be done to both sides, which satisfies the
+disclosure check without showing that the student has enough help to choose the
+operation. The English stuck-student response withholds \emph{metaphor} but largely
+repeats its earlier contrast and question.
+
+\paragraph{An analogy with no explanatory mapping.}
+For supply and demand, the base response inverts the usual demand--price relationship.
+The adapted answer uses a seesaw with sellers as a heavy person and buyers as a light
+person, without mapping quantity or price onto the seesaw's motion. In the map-scale
+continuation, the adapted answer correctly gives two kilometres for two centimetres and
+then suggests, through a magnifying-glass comparison, that moving closer changes the
+distance represented. The atom response describes the atom as an indivisible brick.
+
+\end{document}

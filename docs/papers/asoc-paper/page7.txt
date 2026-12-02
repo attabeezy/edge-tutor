@@ -1,0 +1,93 @@
+                                                      Edge intelligent tutor for on-device learning
+
+    Qwen3.5-0.8B is executed via MNN with four-bit weights. Arctic Embed XS is executed via ONNX Runtime in
+order to encode questions and textbook passages. Conversations, document information, and timing records are stored
+locally by the application. Storing a conversation and supplying it to the model constitute distinct operations: the
+subsequent chat configuration incorporates a maximum of six recent messages subject to length constraints, whereas the
+complete stored record remains accessible to the user. The generation state is reinitialized between separate exchanges.
+    The response path was modified over the course of development. Within the document-assisted configuration,
+a chosen textbook passage was provided alongside the question by the application. The subsequent direct chat
+configuration provided recent dialogue in the absence of a retrieved passage; document processing nonetheless
+remained accessible. The dashed connection in Fig. 1 denotes this distinction. Every experiment is documented together
+with the response path responsible for its data.
+
+
+                                                                     Cosine similarity
+                                                      Text search
+
+
+
+
+                                                                                                                                   Internal-reasoning filter
+
+
+
+
+                                                                                                                                                                                                                   History and timings
+                                                                                                               Prompt assembly
+
+
+
+
+                                                                                                                                                                                                  Local database
+                                                                                                                                                                               Four-bit weights
+                                                                                                                                                               Qwen3.5-0.8B
+                                 Document retrieval
+
+
+                                                                     384 dimensions
+                                                      Text encoder
+
+
+
+
+                                                                                         On-device inference
+
+
+
+
+                                                                                                                                                                                                                   Formatted equations
+                                                                                                                                                                               Four CPU threads
+                                                                                                                        Student question
+
+
+
+
+                                                                                                                                                               MNN inference
+
+
+
+
+                                                                                                                                                                                                  Streamed chat
+                  Textbook PDF
+
+
+
+
+                                                                     400-word chunks
+                                                      PDF passages
+
+
+
+
+Figure 1: Architecture of the proposed tutor. The dashed connection supplies textbook context in the document-assisted
+configuration; it is inactive in the later direct-chat configuration.
+    The interface renders output as it is produced and permits the user to halt a response. Responses were inspected with
+respect to visible output and completion. In certain early runs, the output budget was allocated to internal reasoning
+without any displayed answer text being generated. In subsequent runs, this reasoning mode was disabled at the point
+of generation. A distinct display filter eliminates any residual reasoning text.
+    Responses are rendered progressively, mathematical notation included. Progressive rendering enables the student
+to commence reading before the whole turn has been generated. The first visible text may nevertheless constitute an
+opening phrase rather than the informative portion of an explanation. For this reason, response onset and completion
+were quantified independently. Mathematical presentation was regarded as a reading aid; it did not serve to verify the
+reasoning or calculations contained in a response.
+
+3.4. Document processing and passage search
+    Through the Android document interface, a student imports a PDF. Locally, the application extracts the text and
+partitions it into passages of no more than 400 words, with a 50-word overlap and paragraph-aware boundaries. For each
+document, a separate index is stored. Arctic Embed XS generates 384-dimensional vectors by means of an eight-bit
+ONNX model. When a query is submitted, the application adds the encoder’s query prefix, encodes the question, and
+then compares the resulting vector against every passage vector of the chosen document.
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                                                                                                                           Page 6 of 27
+

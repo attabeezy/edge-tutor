@@ -142,3 +142,18 @@ rules”, “tested phone” and “textbook support” to heavier synonyms.
 - https://arxiv.org/abs/2405.05374
 - https://arxiv.org/abs/2506.10443
 - https://arxiv.org/abs/2312.10997
+
+## Review-format condensation (December 2026)
+
+The article was reformatted for review and shortened to the author guide's
+technical-paper range (20–30 pages). Layout: standard single-column `cas-sc`,
+11pt, 1.1 line spacing, 43 mm side margins (fewer than 90 characters per line),
+figures and tables placed near their text and never beyond their own section.
+The article now has 20 numbered pages plus the highlights page.
+
+Prose was condensed throughout; no result, number or citation changed (all 42
+cited works remain). The appendices, corpus-composition and response-time
+distribution tables, the relevance-classifier detail and the selected response
+pairs moved to `supplementary.tex`. Device specifications moved into the
+methods text, and the two response-time tables were merged. The full-length
+source is kept as `main_long_version.tex`.

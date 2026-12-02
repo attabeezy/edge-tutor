@@ -1,0 +1,68 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{10pt}
+\begin{document}
+
+28 October 2026
+
+The Editor\\
+\textit{Applied Soft Computing}
+
+\textbf{Submission of research article}\\
+\textit{Edge intelligent tutor for on-device learning}
+
+Dear Editor,
+
+Please consider our manuscript, ``Edge intelligent tutor for on-device
+learning,'' for publication as a research article in \textit{Applied Soft
+Computing}. The study examines how a compact language model, local textbook
+retrieval and low-rank adaptation can support a tutoring application that
+operates directly on a smartphone. It addresses educational settings where
+unreliable connectivity limits access to cloud-based assistance.
+
+Our contribution is an implemented offline tutoring system accompanied by
+three complementary investigations: operation on an Android phone with 4 GB
+of memory, discrimination between textbook-supported and unsupported questions,
+and adaptation of response behaviour to selected teaching rules. The system
+combines a 0.8-billion-parameter language model with a local text encoder and
+retrieval pipeline. The evaluations distinguish device feasibility, source
+support and response behaviour so that the evidence for each can be assessed
+on its own terms.
+
+The application operated locally across the 16 baseline cases without a
+recorded memory-related termination. A subsequent 192-token configuration
+recorded mean first-output and total response times of 8.60 s and 25.11 s.
+The retrieval analysis exposed a trade-off between retaining supported
+questions and accepting unsupported ones. In a separate host-side evaluation,
+fine-tuning increased automatic response-rule adherence from 8 of 24 to
+18 of 24 turns. These results establish operation on the evaluated phone and
+identify improvements and remaining limitations; they do not establish
+learning gains or equivalence of the adapted model after mobile export.
+
+We believe the manuscript will interest readers working on applied neural
+systems and intelligent applications under resource constraints. It connects
+model compression, retrieval and adaptation to the practical requirements of
+offline educational assistance, while documenting cases where similarity
+scores and response-format checks provide incomplete evidence of dependable
+tutoring. The supporting materials include recorded device outputs,
+retrieval scores and behavioural comparisons to enable scrutiny of the
+reported findings.
+
+Thank you for considering our manuscript for peer review.
+
+Yours sincerely,
+
+Benjamin Ekow Attabra\\
+Corresponding author, on behalf of all authors\\
+Department of Telecommunication Engineering\\
+Kwame Nkrumah University of Science and Technology\\
+Kumasi, Ghana\\
+\href{mailto:beattabra@st.knust.edu.gh}{beattabra@st.knust.edu.gh}
+
+\end{document}

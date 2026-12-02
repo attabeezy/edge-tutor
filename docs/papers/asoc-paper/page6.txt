@@ -1,0 +1,59 @@
+                                         Edge intelligent tutor for on-device learning
+
+Table 2
+
+Characteristics of the evaluation phone.
+Component                   Specication
+Device                      Samsung SM-A047F
+Processor                   Exynos 850; eight Cortex-A55 cores
+Installed memory            4 GB
+Operating system            Android 14
+Application architecture    64-bit ARM
+Generation execution        Local CPU through MNN
+
+
+Consequently, the experimental design treats each property as a separate object of assessment, prior to examining their
+implications for the tutor as a whole.
+    With respect to device operation, the unit of observation is a recorded response to a single selected request.
+Completion time indicates how long the application worked on that request; visible output indicates whether that
+work yielded material the student could read. A blank response therefore constitutes an unsuccessful interaction,
+even where the process finished without an error. Its total elapsed time remains meaningful, but a time to first visible
+text does not exist. The subsequent device configurations represent successive observations of the system rather than
+controlled interventions on a single variable. This distinction allows progress during development to be described
+without construing a change in elapsed time as an isolated treatment effect.
+    With respect to source support, the unit is a question assessed against the selected book. The target judgment
+concerns whether the book supplies sufficient material to answer the question at the requested level. Sharing a subject,
+term or equation constitutes weaker evidence than containing the relationship about which the student asks. A request
+for a definition, a worked calculation and a proof may therefore demand different evidence, even when they concern the
+same mathematical object. The supported and unsupported labels of the benchmark reflect this source-level distinction.
+They do not classify the intrinsic difficulty of a question, nor the knowledge available in the language model.
+    With respect to teaching behaviour, the unit of analysis is an assistant turn occurring within a designated
+conversation. The intended response comprises an explanation or a manageable hint, together with an invitation to
+proceed to the next turn. The automated checks render operational certain features of this target. They afford consistent
+comparison between the stored base responses and the adapted responses, while the correctness of an explanation
+and the value of a question remain open to textual examination. Subsequent turns are construed as components of
+conversations: each model receives its own preceding response, so that matched student requests need not entail
+identical preceding contexts.
+    These definitions likewise delimit the combined claim. The three experiments investigate complementary require-
+ments of educational assistance, yet they do not constitute a single end-to-end trial of the adapted mobile tutor. Their
+combined value lies in identifying where each requirement is satisfied and where the next evaluation point must be
+situated. Table 1 should therefore be read as a map of evidence rather than as three interchangeable measures of tutoring
+success.
+
+3.3. Application design and local execution
+    The application facilitates conversation and access to locally supplied textbooks on Android 10 or later. Figure
+1 presents the primary components. Following installation, response generation and document processing occur on
+the phone, whereas model preparation and fine-tuning proceed separately. For textbook assistance, a student selects
+a document and poses a question within the chat. The selected source provides possible reference material, while the
+recent exchange provides the conversational setting. A student can therefore continue discussing a concept without
+restating the entire question in every turn.
+    The application was employed to examine a combination of demands that a model-only benchmark would not
+capture. The phone must interpret the question and prepare and display the response while having access to the source
+and the conversation. The phone’s 4 GB of installed memory is shared with Android and other activity. The resource
+profile was chosen in order to examine whether useful components could operate under this condition, rather than to
+prepare a model for a high-end device.
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                              Page 5 of 26
+

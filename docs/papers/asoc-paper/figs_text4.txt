@@ -1,0 +1,1554 @@
+Highlights
+Edge intelligent tutor for on-device learning
+Benjamin Ekow Attabra, Mary Noamesi Pomaah, Michael Takyi, Francisca Adoma Acheampong
+
+
+   • The tutor generates study responses locally on a 4 GB Android phone.
+
+   • Three investigations examine device operation, retrieval and response behaviour.
+   • Similarity thresholds trade textbook support against false acceptance.
+   • Fine-tuning increased response-rule adherence from 8/24 to 18/24 turns.
+Edge intelligent tutor for on-device learning⋆
+Benjamin Ekow Attabraa,∗ , Mary Noamesi Pomaaha , Michael Takyia and Francisca
+Adoma Acheamponga
+a Department of Telecommunication Engineering, Kwame Nkrumah University of Science and Technology, Private Mail Bag, University Post
+
+Office, Kumasi, AK-039-5028, Ghana
+
+
+ARTICLE INFO                                    ABSTRACT
+Keywords:                                       Where internet access is restricted, tutoring assistants that depend on the cloud can be difficult to
+Edge intelligence                               use. This paper presents an Android tutoring application that generates responses and processes
+Offline tutoring                                textbooks directly on the phone. It employs a 0.8-billion-parameter language model, retrieves
+Small language models                           relevant passages and applies low-rank fine-tuning to teaching responses. Three investigations
+Dense retrieval                                 examine device operation, textbook support and response behaviour. On a 4 GB Android
+Low-rank adaptation                             phone, the application ran locally without any recorded memory-related termination across 16
+Android                                         baseline cases. The estimated deployment size was 569.1 MB; Android reported 725–977 MB of
+                                                available system memory during these cases. A subsequent run with internal reasoning disabled
+                                                produced visible answers across all 16 cases, with a median first-output delay of 12.44 s. A
+                                                192-token run recorded mean first-output and total times of 8.60 s and 25.11 s. In the retrieval
+                                                experiment, similarity scores overlapped for textbook-supported and unsupported questions. A
+                                                threshold retaining all ten supported test questions accepted eight of ten unsupported ones; a
+                                                stricter threshold accepted six supported questions and no unsupported ones. Separately, fine-
+                                                tuning on the training portion of a 300-conversation corpus improved automatic response-rule
+                                                adherence from 8/24 to 18/24 turns in a computer-based evaluation. These results demonstrate
+                                                local operation of the application on the tested phone, identify limits of the evaluated similarity
+                                                rule and show improved adherence to the chosen teaching format.
+
+
+
+
+1. Introduction
+    Individual tutoring allows students to pose questions, obtain feedback and advance at their own pace. Bloom’s two-
+sigma problem drew attention to the benefit of one-to-one tutoring [1]. Later reviews found that the benefit of human
+and computer-based tutoring varies with the subject, teaching approach and comparison [2, 3]. Traditional intelligent
+tutoring systems deliver exercises and feedback within a subject, yet extending the content demands considerable
+authoring [4, 5]. Language models are able to answer questions in ordinary language and explain material without
+pre-written dialogues [6, 7].
+    Numerous conversational assistants depend on remote servers. Their use consequently requires an internet
+connection, and questions and study material may be transmitted to an external service. Disparities in internet
+accessibility and cost continue to be salient issues within Sub-Saharan Africa [8, 9]. Mobile phones already provide
+access to information and services across the region [10]. Running a tutoring model on a phone could broaden this
+access to study support in situations where connectivity is not available. Processing data locally likewise limits the
+transmission of learner data, though safeguarding stored data and suitable oversight continue to be required [11].
+    Moving the model onto the phone gives rise to three practical challenges. First, the application needs to function
+within the phone’s memory and processing constraints while producing responses in a timely manner. Second, textbook
+search needs to locate useful information without treating every comparable passage as evidence for an answer. Third,
+the model ought to assist a student in reasoning through a question rather than habitually supplying a complete solution.
+These challenges pertain to distinct elements of the system and call for different kinds of evaluation. They also shape
+how useful a response proves in practice: a locally generated answer may arrive too late for an ongoing exchange, a
+related textbook passage may lend authority to an incorrect explanation, and a terse question may offer little assistance
+   ⋆
+      This manuscript is based on a BSc thesis completed at Kwame Nkrumah University of Science and Technology. The thesis is not a prior
+journal publication.
+    ∗ Corresponding author
+
+         battabra@st.knust.edu.gh (B.E. Attabra); npomaah@st.knust.edu.gh (M.N. Pomaah); mtakyi@st.knust.edu.gh (M. Takyi);
+faacheampong.coe@knust.edu.gh (F.A. Acheampong)
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                      Page 1 of 27
+                                         Edge intelligent tutor for on-device learning
+
+to a student who has already indicated difficulty. Consequently, the research problem addresses both whether an answer
+is available and the conditions under which it can serve as study assistance.
+    This paper presents an offline Android tutoring application. It integrates a compact language model, local textbook
+processing, stored conversations and responses that are displayed progressively. A teaching corpus was additionally
+created to fine-tune the model toward brief explanations or useful hints followed by a single guiding question. This
+response pattern was chosen to encourage continued student participation, drawing on research concerning self-
+explanation and the function of instructional presentation [13, 14]. The pattern establishes the scope of each response:
+explain sufficiently to enable the next step, then invite the student to attempt it. For an initial question, the next step may
+involve identifying an example; for an incorrect answer, reconsidering the relationship that generated the error; and for
+a follow-up, applying an idea introduced earlier. The study investigates whether the model consistently produces this
+pattern; its influence on learning lies beyond the scope of the present evaluation.
+    The contributions of this work are as follows:
+   1. The development of an offline Android application and measurements of its operation on a phone with 4 GB of
+      installed memory.
+   2. An experiment that investigates whether scores of passage similarity can differentiate questions supported by
+      the textbook from those that are not supported.
+   3. A design based on matched teaching data, together with a host-side comparison of response behaviour prior to
+      and following low-rank fine-tuning.
+    Three research questions direct this study. Question 1 inquires whether the application is able to function locally
+on the chosen phone and which response times are recorded. Question 2 inquires how effectively the evaluated
+similarity rule detects support from the textbook. Question 3 inquires whether targeted fine-tuning enhances adherence
+to the selected response rules. The experiments were carried out during system development and address these
+questions individually. Their results characterise the configurations that underwent testing. Considered collectively,
+they investigate the availability, source support and response behaviour of an offline tutoring approach.
+    The rest of the paper is structured in the following manner. Section 2 examines related work. Section 3 outlines the
+application, the teaching data and the experimental procedures. Section 4 reports the results, followed by discussion
+in Section 5. Section 6 provides the conclusion of the paper and points to future work.
+
+
+2. Related work
+2.1. Intelligent tutoring and educational language models
+     Intelligent tutoring systems merge domain knowledge with techniques for interpreting student responses and
+choosing feedback. Cognitive Tutors rely on models of the steps within a problem solution, whereas AutoTutor delivers
+instruction via dialogue [4, 5, 15]. Reviews document learning benefits but likewise indicate that outcomes differ
+according to the design and evaluation of each system [2, 3]. These findings provide a foundation for distinguishing
+a system’s intended teaching approach from its impact on students. Within a subject-specific tutor, feedback may be
+tied to a recognized solution step or to a representation of a typical error. An open conversational model enjoys greater
+latitude in its responses, yet it must infer, from the exchange, which facet of the student’s reasoning requires attention.
+The transition from authored exercises to generated dialogue thus alters both the scope of questions that a system can
+handle and the manner in which its feedback is assessed.
+     Language models are capable of producing explanations, examples and feedback across a wide array of topics.
+Kasneci et al. [6] examine opportunities and risks in the form of inaccurate answers and excessive trust. Demszky et
+al. [16] consider how AI can support the study and enhancement of instruction. In work on pedagogical alignment,
+teaching behaviours are rendered explicit as training targets [17]. MathDial supplies tutoring dialogues centred on
+reasoning and guidance [7], whereas SocraticLM investigates generated teaching conversations [18]. Tutor CoPilot
+investigates model assistance provided to human tutors [19]. The tutor proposed here draws on interest in guided
+responses, subject to the further constraint that ordinary student interaction should occur on the phone.
+     These studies concern distinct roles for language models in education. The dialogue corpus supplies examples
+of teaching exchanges; the aligned model derives a response approach from those examples; assistance to a human
+tutor introduces another person between a suggestion and its use with a learner. The work presented here investigates
+direct model responses within a mobile application. Comparison thus centres on the methodology: which behaviours
+are specified, how examples convey these, and what is actually observed in evaluation. An assessment at the level of
+
+Attabra et al.: Preprint submitted to Elsevier                                                                   Page 2 of 27
+                                         Edge intelligent tutor for on-device learning
+
+responses can detect changes in explanation format or in question asking, whereas a learner study addresses a different
+outcome. This study takes the former as its basis for examining a compact model.
+
+2.2. Language models on mobile devices
+    Local inference lessens dependence on remote services but imposes demands on the device’s memory, processing
+and energy. Qu et al. [20] review these trade-offs for mobile language models. Earlier work on MobileNet architectures
+and TinyML benchmarks established the importance of evaluating accuracy alongside resource use [21, 22, 23].
+Language generation introduces a further consideration: since the model reads the prompt and then starts emitting
+output tokens, both context length and response length add to the waiting time.
+    The MNN framework permits efficient execution of neural networks, and its language-model extension permits
+deployment on mobile devices [24, 25]. The application employs the runtime for Qwen3.5-0.8B [26]. ONNX Runtime
+carries out execution of the separate text encoder [27]. The present device experiment assesses these components within
+an Android application, encompassing response display, document processing and conversation storage.
+    The resource question also differs from the one posed by a fixed-output classifier. In a classification task the output
+space is defined, whereas the conversational model keeps generating until it arrives at an output bound or stopping
+condition. Two questions put to the same model may exhibit markedly different elapsed times. Bounded responses and
+recent dialogue offer a means of limiting this variation, yet they likewise constrain the amount of explanation and past
+context that is available. Mobile tutoring brings this trade-off into the interaction: the content of a turn helps determine
+the cost of producing it.
+
+2.3. Textbook retrieval and answer support
+    Retrieval-augmented generation supplies selected source material to a language model [28, 29, 30]. Dense retrieval
+encodes questions and passages as vectors and compares them in order to identify related text [31, 32]. Arctic Embed
+offers compact models for this purpose [33]. A local index permits the source text and representations to remain on
+the phone.
+    A high similarity score indicates related material, yet it does not imply that a passage answers the question. Work
+on fact verification likewise distinguishes evidence retrieval from the judgment that the evidence supports a claim [34].
+The retrieval experiment reported in this paper examines this distinction in the case of a calculus textbook. It relies
+on exact comparison against 141 passage vectors. Approximate search methods such as HNSW are directed at larger
+collections [35]; the index evaluated here does not call for such a structure.
+    The degree of support provided by textbooks is more limited than the relevance of the subject matter. It is
+possible for a passage to deal with the candidate textbook while failing to include the specific theorem, procedure,
+or level of detail that was requested. By contrast, a brief follow-up may receive strong textbook support even
+when its wording conveys minimal subject information. This circumstance renders textbook assistance a valuable
+context for investigating what a similarity score actually signifies. The book establishes a boundary for a source, the
+question articulates a need for information, and the chosen passage constitutes the material accessible to the generator.
+Assessment needs to take these relationships into consideration instead of presuming that a highly ranked passage
+satisfies all of them.
+
+2.4. Model compression and low-rank fine-tuning
+    Quantization decreases the quantity of bits required to store model weights. Approaches including GPTQ, AWQ,
+and half-quadratic quantization provide various means of shrinking model size while constraining alterations to outputs
+[36, 37, 38]. Mixed-precision techniques additionally address the effect that exceptionally large values have on inference
+[39]. Storing weights in four bits is advantageous for mobile deployment, though runtime memory also encompasses
+intermediate values and other components of the application.
+    Low-rank adaptation (LoRA) trains compact updates while holding the original model weights fixed [40].
+Quantized low-rank training achieves a further reduction in training memory [41]. Consequently, targeted fine-tuning
+becomes practicable under constrained computing resources. The learned updates are able to be merged into the
+model prior to deployment. The tutor that is proposed employs HQQ-based four-bit training and export; its training
+configurations are specified in Section 3. The behavioural experiment draws a comparison among the base model, the
+model equipped with its adapter, and the merged model.
+    The difference between acquiring response behaviour and acquiring subject content is pertinent to a small teaching
+corpus. Illustrations can show how to rectify a misconception, supply a hint, or sustain a discussion. Nevertheless, they
+
+Attabra et al.: Preprint submitted to Elsevier                                                                Page 3 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 1
+
+Experiments and the conclusions each can support.
+Question            Conguration and data               Measures                            Scope of the result
+Question 1: de-     Four-bit Qwen3.5-0.8B on            Available system memory,            Local operation and response
+vice operation      Android; 16 baseline cases and      visible output, rst-output delay   times on the tested phone
+                    subsequent 16-case runtime          and total response time
+                    runs
+Question            Arctic Embed XS with a              Mean top-ve similarity,            Performance of the evaluated
+2:    textbook      141-passage candidate-textbook      supported questions accepted        similarity rule on this textbook
+support             index; 20 calibration and 20        and unsupported questions           and question set
+                    test questions                      accepted
+Question            Base, adapter-loaded and            Automatic checks of response        Adherence to the specied rules
+3:     response     merged models on a host; 16         length, ending questions and        before and after ne-tuning
+behaviour           evaluation conversations            other response rules
+                    containing 24 assistant turns
+
+
+are unable to encompass every factual relationship that the model might employ in an answer. Consequently, the base
+model’s prior knowledge, together with the reference material supplied, continues to be of importance. The comparison
+conducted here investigates whether fine-tuning influences observable patterns of response, whereas an examination
+of the answers considers the points at which these remain accompanied by errors in content.
+
+2.5. Position of the study
+    The studies reviewed supply the teaching approach, mobile implementation, retrieval and fine-tuning that the
+proposed tutor employs. This work applies those methods to an offline tutoring project and examines three practical
+questions that emerge during development. Its contribution lies in an application and the experimental findings derived
+from it, rather than in new language-model or retrieval algorithms. Device measurements concern local operation, the
+retrieval experiment considers a textbook-support rule, and the fine-tuning comparison assesses adherence to response
+rules. This separation thus brings into relief both the favorable results and the limitations of each method.
+
+
+3. System and methods
+3.1. Study design and experimental setting
+    The study adopted an iterative development process. Device experiments investigated local operation and response
+time; a retrieval experiment investigated textbook support, and a host-side model comparison investigated teaching
+response rules. Table 1 provides a summary of the data and measures for each research question. No students were
+recruited, and the study did not assess examination performance or changes in understanding.
+    The mobile application was designed for phones with 4 GB of installed memory and CPU-based generation. Table
+2 describes the evaluation phone. Installed memory identifies the device employed; it is distinct from the memory
+that the application consumes. The cases were selected in order to examine supported questions, follow-up dialogue,
+unsupported academic questions and non-academic requests. They were chosen so as to expose differing demands on
+the tutor. A direct textbook question tests explanation with a source, a follow-up tests the interpretation of preceding
+dialogue, and an unsupported request tests whether the response respects the limits of the source. Requests that fall
+outside the academic domain assess behaviour in cases where the conversation departs from the study material. This
+case design permits the failure of a single function to be analysed without classifying all unsuccessful responses as the
+same category of error.
+
+3.2. Research constructs and comparison logic
+    The study differentiates three properties of a local tutor: the capacity to generate an accessible response, the
+adequacy of the source selected, and the instructional form that the response takes. These properties are interconnected,
+yet each demands a different form of evidence. A response may be produced promptly and nonetheless be incorrect; a
+textbook may address a topic, yet the excerpt chosen may fail to include an explanation required for a specific question.
+An answer may close with a guiding question while leaving the student without adequate information to attempt it.
+
+Attabra et al.: Preprint submitted to Elsevier                                                                    Page 4 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 2
+
+Characteristics of the evaluation phone.
+Component                   Specication
+Device                      Samsung SM-A047F
+Processor                   Exynos 850; eight Cortex-A55 cores
+Installed memory            4 GB
+Operating system            Android 14
+Application architecture    64-bit ARM
+Generation execution        Local CPU through MNN
+
+
+Consequently, the experimental design treats each property as a separate object of assessment, prior to examining their
+implications for the tutor as a whole.
+    With respect to device operation, the unit of observation is a recorded response to a single selected request.
+Completion time indicates how long the application worked on that request; visible output indicates whether that
+work yielded material the student could read. A blank response therefore constitutes an unsuccessful interaction,
+even where the process finished without an error. Its total elapsed time remains meaningful, but a time to first visible
+text does not exist. The subsequent device configurations represent successive observations of the system rather than
+controlled interventions on a single variable. This distinction allows progress during development to be described
+without construing a change in elapsed time as an isolated treatment effect.
+    With respect to source support, the unit is a question assessed against the selected book. The target judgment
+concerns whether the book supplies sufficient material to answer the question at the requested level. Sharing a subject,
+term or equation constitutes weaker evidence than containing the relationship about which the student asks. A request
+for a definition, a worked calculation and a proof may therefore demand different evidence, even when they concern the
+same mathematical object. The supported and unsupported labels of the benchmark reflect this source-level distinction.
+They do not classify the intrinsic difficulty of a question, nor the knowledge available in the language model.
+    With respect to teaching behaviour, the unit of analysis is an assistant turn occurring within a designated
+conversation. The intended response comprises an explanation or a manageable hint, together with an invitation to
+proceed to the next turn. The automated checks render operational certain features of this target. They afford consistent
+comparison between the stored base responses and the adapted responses, while the correctness of an explanation
+and the value of a question remain open to textual examination. Subsequent turns are construed as components of
+conversations: each model receives its own preceding response, so that matched student requests need not entail
+identical preceding contexts.
+    These definitions likewise delimit the combined claim. The three experiments investigate complementary require-
+ments of educational assistance, yet they do not constitute a single end-to-end trial of the adapted mobile tutor. Their
+combined value lies in identifying where each requirement is satisfied and where the next evaluation point must be
+situated. Table 1 should therefore be read as a map of evidence rather than as three interchangeable measures of tutoring
+success.
+
+3.3. Application design and local execution
+    The application facilitates conversation and access to locally supplied textbooks on Android 10 or later. Figure
+1 presents the primary components. Following installation, response generation and document processing occur on
+the phone, whereas model preparation and fine-tuning proceed separately. For textbook assistance, a student selects
+a document and poses a question within the chat. The selected source provides possible reference material, while the
+recent exchange provides the conversational setting. A student can therefore continue discussing a concept without
+restating the entire question in every turn.
+    The application was employed to examine a combination of demands that a model-only benchmark would not
+capture. The phone must interpret the question and prepare and display the response while having access to the source
+and the conversation. The phone’s 4 GB of installed memory is shared with Android and other activity. The resource
+profile was chosen in order to examine whether useful components could operate under this condition, rather than to
+prepare a model for a high-end device.
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                              Page 5 of 27
+                                                      Edge intelligent tutor for on-device learning
+
+    Qwen3.5-0.8B is executed via MNN with four-bit weights. Arctic Embed XS is executed via ONNX Runtime in
+order to encode questions and textbook passages. Conversations, document information, and timing records are stored
+locally by the application. Storing a conversation and supplying it to the model constitute distinct operations: the
+subsequent chat configuration incorporates a maximum of six recent messages subject to length constraints, whereas the
+complete stored record remains accessible to the user. The generation state is reinitialized between separate exchanges.
+    The response path was modified over the course of development. Within the document-assisted configuration,
+a chosen textbook passage was provided alongside the question by the application. The subsequent direct chat
+configuration provided recent dialogue in the absence of a retrieved passage; document processing nonetheless
+remained accessible. The dashed connection in Fig. 1 denotes this distinction. Every experiment is documented together
+with the response path responsible for its data.
+
+
+                                                                     Cosine similarity
+                                                      Text search
+
+
+
+
+                                                                                                                                   Internal-reasoning filter
+
+
+
+
+                                                                                                                                                                                                                   History and timings
+                                                                                                               Prompt assembly
+
+
+
+
+                                                                                                                                                                                                  Local database
+                                                                                                                                                                               Four-bit weights
+                                                                                                                                                               Qwen3.5-0.8B
+                                 Document retrieval
+
+
+                                                                     384 dimensions
+                                                      Text encoder
+
+
+
+
+                                                                                         On-device inference
+
+
+
+
+                                                                                                                                                                                                                   Formatted equations
+                                                                                                                                                                               Four CPU threads
+                                                                                                                        Student question
+
+
+
+
+                                                                                                                                                               MNN inference
+
+
+
+
+                                                                                                                                                                                                  Streamed chat
+                  Textbook PDF
+
+
+
+
+                                                                     400-word chunks
+                                                      PDF passages
+
+
+
+
+Figure 1: Architecture of the proposed tutor. The dashed connection supplies textbook context in the document-assisted
+configuration; it is inactive in the later direct-chat configuration.
+    The interface renders output as it is produced and permits the user to halt a response. Responses were inspected with
+respect to visible output and completion. In certain early runs, the output budget was allocated to internal reasoning
+without any displayed answer text being generated. In subsequent runs, this reasoning mode was disabled at the point
+of generation. A distinct display filter eliminates any residual reasoning text.
+    Responses are rendered progressively, mathematical notation included. Progressive rendering enables the student
+to commence reading before the whole turn has been generated. The first visible text may nevertheless constitute an
+opening phrase rather than the informative portion of an explanation. For this reason, response onset and completion
+were quantified independently. Mathematical presentation was regarded as a reading aid; it did not serve to verify the
+reasoning or calculations contained in a response.
+
+3.4. Document processing and passage search
+    Through the Android document interface, a student imports a PDF. Locally, the application extracts the text and
+partitions it into passages of no more than 400 words, with a 50-word overlap and paragraph-aware boundaries. For each
+document, a separate index is stored. Arctic Embed XS generates 384-dimensional vectors by means of an eight-bit
+ONNX model. When a query is submitted, the application adds the encoder’s query prefix, encodes the question, and
+then compares the resulting vector against every passage vector of the chosen document.
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                                                                                                                           Page 6 of 27
+                                               Edge intelligent tutor for on-device learning
+
+    In the evaluated implementation, the maximum input length is 128 subword tokens, and mean pooling is
+applied over unmasked token representations, followed by L2 normalisation. Consequently, a lengthy passage may
+be represented solely by its initial tokens. These constitute implementation choices within the tested pipeline; their
+individual effects were not measured separately. The findings pertain to this configuration and not to all Arctic Embed
+or dense-retrieval systems.
+    The two text limits pertain to distinct aspects of the process. Chunk length governs the material retained as a
+candidate passage, whereas encoder length governs the extent to which that passage contributes to its vector. The
+800-character limit then governs how much of the selected material reaches the generator. A definition situated near
+the end of a long chunk may therefore be stored yet contribute neither to its representation nor to the answer context.
+Paragraph-aware boundaries and overlap maintain a degree of continuity, but they do not ensure that a complete worked
+example or derivation is available. For a mathematical source, these choices are of particular interest: prose, symbols
+and intermediate steps may each carry different portions of an explanation.
+    The candidate-textbook index comprises 141 passages. Search results are ranked according to cosine similarity. In
+the document-assisted runs, five candidates were taken into account, and a single passage, restricted to 800 characters,
+was provided to the generator. The support experiment relies on the mean similarity of the five highest-ranked passages:
+
+
+                  1∑
+                     5
+      𝑠̄5 (𝑞) =         cos(𝑒(𝑞), 𝑒(𝑑(𝑘) )),                                                                         (1)
+                  5 𝑘=1
+
+where 𝑒(𝑞) denotes the normalised question vector and 𝑒(𝑑(𝑘) ) denotes the vector of the passage ranked at position 𝑘.
+A threshold admits questions whose scores attain or surpass the chosen value.
+    The source employed for the retrieval experiment was Calculus Made Easy. Its combination of explanations,
+worked examples and mathematical notation enables the experiment to investigate questions concerning meanings,
+procedures and relations among operations. A question is designated supported when the book provides sufficient
+material for answering it. This label pertains to the source’s coverage and not to any assertion that the highest-ranked
+passage constitutes the best explanation.
+    The unsupported set comprises advanced mathematical requests that exceed the book’s treatment, questions drawn
+from other subjects, and everyday requests. Illustrative instances include the divergence theorem, a Laplace-transform
+calculation, photosynthesis and picnic preparation. This diversity permits examination of both manifest differences in
+subject matter and questions that share mathematical language with the source. An absence of textbook support does
+not entail that the question is meaningless or unanswerable elsewhere.
+    Two test questions are brief follow-ups. For retrieval, each of these was paired with its preceding topic question.
+Accordingly, a request for another example was searched together with a question on differentiation, and a request
+concerning the reversal of an operation was searched together with a question on integration. The experiment thus
+provided the missing topic information; it did not evaluate an automatic method for inferring the topic from an
+unrestricted conversation.
+    The benchmark comprises 12 supported and 8 unsupported calibration questions, followed by 10 supported
+and 10 unsupported test questions. Four further general-task requests are addressed by a separate bypass rule. The
+calibration set informed the initial threshold analysis. The two operating points reported in the results were examined
+using the test scores and are consequently diagnostic comparisons rather than independently validated deployment
+thresholds. Supported acceptance refers to the proportion of supported questions accepted by a threshold; unsupported
+acceptance refers to the proportion of unsupported questions incorrectly accepted as supported. The two proportions are
+reported jointly because a threshold can appear successful either by accepting nearly everything or by rejecting nearly
+everything. Given that each test group contains ten questions, a single altered decision changes the corresponding
+proportion by ten percentage points.
+    An additional recorded device experiment investigated a compact relevance classifier that was applied to the
+question together with the top retrieved passage. In this experiment, a quantized TinyBERT-L2 MS MARCO model
+was employed with a provisional score threshold of 0.5. Its purpose was to determine whether an additional question-
+passage score could enhance source selection at a minor processing cost. A relevance classifier does not automatically
+constitute a test of factual support; consequently, its routing outcomes and measured cost were evaluated separately.
+This configuration employed the same 16-case device suite together with a 192-token generation limit.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                             Page 7 of 27
+                                                                           Edge intelligent tutor for on-device learning
+
+3.5. Teaching data and model fine-tuning
+    The teaching target consists of a short explanation or useful hint, followed by a single guiding question. Responses
+ought to remain on topic, correct mistaken ideas, and provide a manageable next step when a student is stuck. Relevant
+textbook material should inform the answer, whereas irrelevant material should not divert it. Figure 2 outlines data
+preparation and model fine-tuning.
+
+
+
+
+                                                                    Condition C
+                                                                                  No supplied
+
+
+
+
+                                                                                                                                                              Teaching corpus
+                                                                                                                 Semantic review
+                                                                                   passage
+
+
+
+
+                                                                                                                                                                                300 conversations
+                                                                                                                                     teaching value
+                                                                                                                                      Accuracy and
+                                                                                                Quality review
+                                    Curriculum plans
+
+
+
+
+                                                                    Condition B
+                                                       100 topics
+
+
+
+
+                                                                                  Irrelevant
+                                                                                   passage
+
+
+
+
+                                                                                                                                                                                                     Four-bit mobile package
+               Passage conditions
+
+
+
+
+                                                                                                                 Rule-based checks
+                                                                                                                                     Length, question and
+                                                                                                                                     instruction repetition
+
+
+
+
+                                                                                                                                                                                Rank 8, scaling 16
+                                                                                                                                                              QLoRA training
+
+
+
+
+                                                                                                                                                                                                                               Qwen3.5-0.8B
+                                                                    Condition A
+                                                                                  Relevant
+                                                                                  passage
+
+
+
+
+Figure 2: Teaching-data preparation and model fine-tuning. The reported response comparison evaluates the base,
+adapter-loaded and merged models on a host before mobile evaluation.
+
+     The corpus comprises 300 conversations, grouped into 100 matched sets of three. Each set keeps the topic and
+student situation constant while varying the supplied material: a relevant passage, an irrelevant passage, or no passage.
+The four subjects are Mathematics, Integrated Science, English and Social Studies. Five scenarios address fresh
+explanations, helpful analogies, misconception correction, assistance when stuck, and continuity across turns. There
+are 15 conversations within each of the 20 subject-scenario combinations. This design renders response behaviour
+under different passage conditions an explicit component of the training data.
+     Matching the three conditions keeps the instructional problem constant. For instance, a place-value conversation
+can ask what the digit four means in 423 while varying the accompanying passage. When relevant material is provided,
+the explanation can draw on the hundreds position. When the material is unrelated, the conversation ought to remain
+focused on place value. In the absence of a passage, the model is required to explain the same idea by drawing on its
+own knowledge. The contrast intended concerns the use of the reference, rather than a shift in subject or in student
+difficulty. Retaining all three versions within a single split prevents one version of an episode from being placed in
+training while another is placed in the corpus test set.
+     The five scenarios provide the corpus with a teaching structure. Fresh explanations serve to introduce a concept.
+Analogy cases ask the tutor to render the concept easier to picture. Misconception cases call for a correction tied to
+the proposal made by the student. Stuck-student cases call for an actionable hint despite pressure to supply the answer.
+Continuity cases require that later responses follow the exchange already established. Every subject supplies examples
+of each scenario, so that no scenario is bound to a single subject.
+     Language models produced candidate conversations from topic plans. Automatic checks inspected structure,
+response length and the ending-question rule. A language-model review inspected factual content, teaching value,
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                                                                                                                                Page 8 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 3
+
+Teaching corpus and documented ne-tuning settings.
+Parameter                            Value
+Base model                           Qwen3.5-0.8B
+Corpus                               300 conversations; 100 matched groups
+Training / validation / test         240 / 30 / 30 conversations
+Separate behavioural evaluation      16 conversations; 24 assistant turns
+Training method                      HQQ-based quantized low-rank training
+Epochs                               1
+Rank / scaling / dropout             8 / 16 / 0.05
+Learning rate                        2 × 10−4
+Batch size / accumulation            1 / 8 steps
+Maximum sequence length              1024 tokens
+Random seed                          42
+Human review sample                  60 records across 20 combinations
+Mobile preparation                   Merged weights; four-bit export
+
+
+analogies and passage use. Examples in which problems were identified were repaired and then re-reviewed. Human
+review sampled one complete group from every subject-scenario combination, yielding 60 records. Five records
+required repairs for problems that included invented prior student context, a misleading fraction analogy, an energy-
+creation claim and explicit passage commentary. Following repair, the affected records passed focused review. This
+review covered every subject and scenario, though it was not intended to assess every conversation. The repairs
+addressed content that surface checks had permitted: a reply could satisfy the required length and final question while
+asserting that a student had already completed work, or while employing an analogy that distorted the concept. The
+review consequently considered how the student’s contribution, the explanation, and the subsequent question were
+related. The objective was to enhance the examples employed for fine-tuning, rather than to presume that the reviewed
+sample constituted an exhaustive factual audit of the corpus.
+     The corpus was partitioned into 240 training, 30 validation, and 30 test conversations, with each matched set kept
+within a single split. The model was updated using only the 240 training conversations. The 30-conversation test split
+is separate from the distinct 16-conversation evaluation file employed for the behavioural results reported in this paper.
+Those 16 conversations were withheld from training and comprise 24 assistant turns. No aggregate response score is
+reported here for the 30-conversation corpus test split.
+     The separate behavioural set comprises four conversations within each subject. Fresh-explanation and analogy
+conversations each supply one assistant turn, whereas stuck-student and continuity conversations supply two apiece.
+Consequently, there are four fresh-explanation turns, four analogy turns, eight stuck-student turns, and eight continuity
+turns. The set encompasses relevant passages, irrelevant passages, and absent passages, yet it does not repeat
+every evaluation conversation across all three conditions. It examines selected teaching situations rather than every
+combination represented by the training-corpus design.
+     Fine-tuning was conducted using HQQ-based quantized low-rank training for one epoch. The base weights were
+held fixed, while the low-rank updates were learned with rank 8, scaling 16, and dropout 0.05. For an adapted weight
+matrix, 𝑊 = 𝑊0 + (𝛼∕𝑟)𝐵𝐴, where 𝑊0 is the original matrix and 𝐴 and 𝐵 contain the learned updates. Here, 𝛼∕𝑟 = 2.
+The documented training configuration is summarised in Table 3. Prior to four-bit mobile export, the adapter was
+merged into the base model.
+
+3.5.1. Instructional contrasts and corpus composition
+     The matched corpus design renders the role of supplied information explicit. A passage that is relevant is designed
+to supply a useful fact or relation. A passage that is irrelevant serves to test whether the same student objective can
+still be upheld in the presence of a competing topic. The absent-passage condition calls for an explanation that omits
+that supplementary reference. The contrast pertains to the information furnished to the tutor; it does not suggest that
+all later student contributions or tutor utterances are identical across the three conversations. Every continuation is
+required to remain coherent with the turns that precede it in its own conversation.
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 9 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 4
+
+Composition of the supplied teaching corpus. A group contains three passage conditions for one topic and student situation.
+Property                                                                                      Training    Validation   Test
+Topic groups                                                                                        80           10      10
+Conversations                                                                                      240           30      30
+Assistant turns                                                                                    504           64      61
+Relevant-passage records                                                                            80           10      10
+Irrelevant-passage records                                                                          80           10      10
+No-passage records                                                                                  80           10      10
+Median assistant words                                                                              34           35      37
+
+
+     The preparation procedure distinguishes between structural review and substantive review. Structural validation
+verifies whether a record can be used consistently: the dialogue contains the required roles, the response length falls
+within the permitted bounds, and the expected final question is present. The authoring and review criteria address a
+further concern: whether the explanation provides something the student can make use of. A definition, a corrected
+relationship, or a concrete first step can fulfil this; encouragement by itself cannot. In the case of an analogy, the
+criterion concerns the relationship preserved by the comparison, rather than the mere presence of a familiar object.
+With respect to continuity, the later turn ought to contribute progress that relates to the preceding exchange. The criteria
+characterise the intended examples; they are not independently measured properties of every response produced by a
+trained model.
+     A count of the supplied corpus yields 629 assistant turns in total, of which 504 belong to the training split (Table
+4). The training responses have a median length of 34 whitespace-separated words, ranging from 10 to 90 words.
+Consequently, even though the permitted response interval extends as far as 120 words, the typical training example
+is considerably shorter. This distribution accords with the objective of short explanations. It follows that the present
+experiment furnishes little evidence regarding sustained derivations or extended feedback that would require several
+stages of explanation. The word counts describe the response text; they differ from the subword-token limits applied
+during training and generation.
+     All 100 concept identifiers appear in only one split. The training split comprises 60 conversations per subject and
+48 per teaching scenario. Both the validation and test sets comprise six conversations per scenario, although the subject
+numbers vary between 6 and 9. A balanced set of conversations does not entail an equal balance of assistant turns: the
+three training passage conditions contain 165, 170 and 169 assistant turns, respectively. This discrepancy is explained
+by the differing number of continuations. Reporting both conversations and turns ensures that the size of the training
+material is not confused with the number of independent topics.
+     Grouping related records prior to allocating splits tackles a particular source of dependence. If one passage variant
+served for training while a different variant served for testing, a model might encounter nearly the same topic and
+initial question on both sides of the comparison. The grouped split circumvents that scenario. It does not guarantee
+conceptual novelty in an absolute sense: elementary subjects share language and ideas, and the base model may already
+be acquainted with them. In the same manner, excluding the separate behavioural questions addresses direct reuse of
+those questions rather than demonstrating that the model has never encountered similar educational material.
+
+3.6. Evaluation measures
+    The baseline device experiment comprises 16 cases: four textbook-supported questions, four follow-up questions,
+four unsupported academic questions and four non-academic requests. Each answer was manually scored from zero
+to two for correctness, grounding, relevance and clarity, yielding a maximum of 128 points. Grounding encompasses
+refraining from textbook attribution when the source does not support an answer. Blank outputs were assigned zero
+on all four dimensions. One assessment was documented, so the scores constitute descriptive judgments; inter-rater
+agreement was not measured.
+    Timing records differentiate prompt processing, output generation, first visible text and total elapsed time. Android-
+reported available system memory was documented separately from the deployment-size estimate. The latter sums
+model-file sizes and a 25 MB allowance for supporting components; it does not constitute a peak application-memory
+measurement. Subsequent device runs employed the same 16-case suite with revised prompts, routing or output limits.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 10 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 5
+
+Estimated deployment size. These values are not peak RAM use.
+Component                                                                                        Size (MB)    Share (%)
+Four-bit language model                                                                               522.3         91.8
+Eight-bit text encoder                                                                                 21.8          3.8
+Supporting runtime and storage allowance                                                               25.0          4.4
+Total                                                                                                 569.1        100.0
+
+
+Several settings were altered across runs, so the timings characterize the tested configurations without isolating the
+effect of any single change.
+    The behavioural comparison applied the same evaluation conversations and response checks for the base, adapter-
+loaded and merged models. Generation was greedy, with internal reasoning disabled and a maximum of 120 new tokens.
+This token limit is distinct from the evaluator’s length rule of 5–120 words. The evaluator verified one ending question,
+clean prose, no repeated instructions, topic terms, analogy wording where required and avoidance of designated final-
+answer terms. The student messages remained constant across all model forms. In conversations consisting of two turns,
+the second student message followed that model’s own initial answer. Consequently, subsequent responses reflect both
+the present request and the exchange that the model itself generated. A turn was considered passed overall only if every
+applicable check was satisfied.
+    Four turns explicitly required an analogy, and two specified forbidden final-answer terms. These conditional
+checks are reported using their respective applicable denominators. The original evaluator regards cases lacking such
+requirements as passing those checks; this convention does not alter the 24-turn overall pass count. Automatic checks
+evaluate the chosen response rules. They do not assess factual correctness or the educational value of a question or
+analogy. Appendix B provides further details.
+
+
+4. Results
+4.1. Device operation and memory
+    The application ran locally on the evaluation phone, encompassing model loading, response generation, document
+processing and conversation storage. No memory-related termination was recorded across the 16 baseline cases. Table
+5 provides the estimated deployment size. The generator accounts for 522.3 MB, the text encoder for 21.8 MB and the
+supporting allowance for 25.0 MB, yielding a total of 569.1 MB. The allowance constitutes an estimate rather than
+a measured runtime allocation. Approximately 91.8% of the accounted size belongs to the generator, in contrast with
+3.8% for the text encoder. At the evaluated document scale, adding a retrieval model thus contributes a considerably
+smaller file-size burden than the language model. This comparison pertains to the components supplied for deployment
+and does not estimate how much memory each consumes during operation.
+    In the baseline cases, Android reported between 725 and 977 MB of available system memory, with a median value
+of 858 MB (Fig. 3). These figures represent the system memory remaining at the observations that were recorded. They
+cannot be employed to determine the application’s own memory consumption by subtracting them from the installed
+memory. The execution records confirm local operation on this phone; peak process memory and behaviour during
+sustained sessions were not measured.
+
+
+
+
+Figure 3: Available system memory reported during the 16 baseline evaluation cases (median 858 MB). Values
+represent available memory, not application-memory consumption.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                             Page 11 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 6
+
+Baseline mean response times in seconds; four cases per category.
+Category                                                                                     Prompt Output First text Total
+Textbook supported                                                                             13.07   24.85      14.33 40.36
+Follow-up dialogue                                                                             17.73   62.80      20.76 86.20
+Unsupported academic                                                                           12.45   25.26      13.94 40.34
+Non-academic                                                                                   11.15   42.37      12.14 57.72
+Category mean                                                                                  13.60   38.82      15.29 56.16
+
+
+Table 7
+
+Response times across the recorded 16-case device runs.
+Run                                         First visible text                           Other observation
+Baseline                                    15.29 s category mean                        56.16 s mean total
+Reasoning disabled                          12.44 s median                               Visible output in 16/16 cases
+192-token limit                             8.60 s mean                                  25.11 s mean total
+
+
+4.2. Response time
+    The baseline timing results are presented in Table 6. In every category, the mean output generation time was greater
+than the mean prompt-processing time. Follow-up dialogue exhibited the longest mean total time, 86.20 s, in contrast
+to 40.36 s for textbook-supported questions. The prompt and output phases are illustrated in Figure 4. Longer context
+and responses are plausible contributors to the follow-up delay, although their effects were not isolated.
+
+
+
+
+Figure 4: Mean prompt-processing and output-generation times in the baseline. Total elapsed time additionally includes
+application overhead.
+
+    No visible answer was produced in four baseline cases. In the subsequent run with internal reasoning disabled,
+visible output was produced in all 16 cases, with a median first-output delay of 12.44 s and a range of 10.27–16.07 s.
+A later run employing a 192-token limit recorded a mean first-output delay of 8.60 s and a mean total time of 25.11 s
+across the 16 evaluated cases. First-output delays spanned 3.09 to 15.40 s, while total times spanned 3.98 to 44.83 s.
+Four additional setup generations preceded the follow-up cases.
+    These runs are summarised in Table 7. The mean and median statistics are reported separately, as they constitute
+distinct summaries. Prompt construction, routing and output settings likewise varied across runs. Consequently, the
+results indicate the response times attained by each configuration, without ascribing the difference to any single setting.
+The 192-token limit constrains response length, yet it may also truncate an explanation or its concluding question.
+    The follow-up category demonstrates why the two timing phases are significant. Its mean prompt-processing time
+was 17.73 s and its output-generation time 62.80 s. Both surpassed the corresponding values for direct supported
+questions, 13.07 s and 24.85 s. The greater discrepancy arose during output generation. The findings align with more
+demanding continuations; however, they do not distinguish response length, generation behaviour, and prior context
+as causal factors. The total elapsed time also encompasses activities beyond the recorded prompt and output phases;
+consequently, the two phase means should not be interpreted as representing the complete waiting time.
+    The recorded assessment of the reasoning-disabled run nevertheless detected inaccurate or irrelevant responses,
+among them a mathematically incoherent worked example and unsupported textbook claims. Rendering the answers
+
+Attabra et al.: Preprint submitted to Elsevier                                                                   Page 12 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 8
+
+Total elapsed time from the individual device records, including cases with blank responses. Each run contains 16 evaluated
+cases.
+Run                                                                                Median (s)     Range (s) > 30 s > 60 s
+Baseline                                                                                 45.13 13.64127.84      10      6
+Reasoning disabled                                                                       26.86 11.6999.82        6      1
+192-token limit                                                                          28.07   3.9844.83       8      0
+
+
+visible thus revealed content issues that the runtime result by itself could not address. In the capped run, reduced
+waiting times were accompanied by an altered reference-selection rule and response budget. These findings favour
+evaluating response availability, duration, and content separately when interpreting the device experiments.
+
+4.2.1. Variation across individual requests
+    The individual timing records illustrate the extent of information that a single configuration mean conceals. Table 8
+presents the median and range of total elapsed time across all 16 evaluated cases within each run. The baseline median
+stood at 45.13 s, against a maximum of 127.84 s. Six baseline requests exceeded one minute. The reasoning-disabled
+run exhibited a lower median of 26.86 s, yet its longest request still required 99.82 s. In the 192-token run, the median
+was 28.07 s and the maximum was 44.83 s. A lower mean in the latter run thus did not correspond to a lower median
+than in the preceding run. The configurations altered the observed distribution of waiting times rather than shortening
+every request uniformly.
+    The 30- and 60-second counts serve as descriptive markers of the spread of the recorded times. They are
+not acceptability thresholds derived from learners. Each configuration yielded one recorded outcome per case, so
+this spread conflates differences among requests with any variability in device execution. It cannot estimate how
+consistently the same request would complete across repeated runs. The data permit a comparison of the captured
+experiences, whereas repeated measurements would be required to characterise run-to-run stability.
+    First-output summaries call for a different denominator. The baseline comprises 12 valid visible-onset measure-
+ments and four records indicating that no visible text appeared. Averaging the 12 measured values yields 14.76 s, with
+a median of 14.14 s. The 15.29 s figure in Table 6 is instead the unweighted mean of the four category means. Since the
+categories yield differing quantities of visible responses, these averages are not equivalent. No zero delay is attributed
+to the blank cases by either summary. Presenting the availability count alongside the onset statistic prevents the absence
+of an answer from being read as a rapid response.
+    For all 16 cases, the later configurations yield valid visible-onset measurements. Their pooled medians are 12.44
+s and 7.73 s, respectively. In the 192-token run, the mean onset was 13.24 s for supported questions and 14.83 s for
+follow-ups, whereas mean onset in the unsupported and non-academic categories was approximately 3.15–3.17 s. In the
+recorded configuration, these categories took different response paths. Consequently, its overall onset mean aggregates
+markedly dissimilar forms of interaction and should not be read as the delay to be expected for any given textbook
+question.
+    In the context of a tutoring exchange, this distinction bears on the meaning of a timing claim. A brief general
+response and an explanation prepared with reference material may weigh equally in an overall average, yet supply
+the student with differing quantities of information. The present records cannot substantiate a speed–quality frontier,
+as the later configurations were not scored using the baseline manual rubric. They do, however, indicate why future
+comparisons ought to retain the request category, response availability and completion time in combination.
+
+4.3. Textbook support and similarity
+    Across the calibration and test data, the median mean-top-five similarity was 0.6711 for supported questions and
+0.6132 for unsupported questions. The ranges are provided in Table 9. The groups overlap between 0.6022 and 0.6666,
+although supported questions generally receive higher scores. This overlap is illustrated in Figure 5.
+
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                Page 13 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 9
+
+Mean-top-ve similarity across calibration and test questions.
+Group                                                                                    Count Minimum Median Maximum
+Supported                                                                                  22   0.6022 0.6711      0.7425
+Unsupported                                                                                18   0.4865 0.6132      0.6666
+
+
+Table 10
+
+Diagnostic threshold comparisons on the test set. Counts show accepted questions in each group.
+Threshold                                                                                        Supported    Unsupported
+0.6022: retain all supported                                                                        10/10            8/10
+0.6759: stricter selection                                                                           6/10            0/10
+
+
+
+
+Figure 5: Combined score distributions. Higher typical similarity for supported questions does not remove overlap with
+unsupported questions.
+
+     On the ten supported and ten unsupported test questions, a threshold of approximately 0.6022 accepted all ten
+supported questions and eight unsupported questions. A stricter threshold of approximately 0.6759 accepted six
+supported questions and no unsupported questions (Table 10; Fig. 6). The first choice retains more supported questions
+but frequently accepts questions that the textbook does not support. The second diminishes false acceptance while
+failing to capture four supported questions.
+
+
+
+
+Figure 6: Threshold trade-off on ten supported and ten unsupported test questions. These operating points were
+examined using the test scores.
+
+    A previous threshold distinguished the limited device question set that was employed for its selection, though
+this constituted an in-sample finding. The broader benchmark indicates that such separation did not carry over to
+the questions assessed in this study. The four general-task requests were addressed through a distinct bypass rule;
+their effective handling does not prove separation according to similarity score. These results point to a constraint of
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 14 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 11
+
+Selected test questions illustrating the overlap in support scores.
+Question                                                                                 Source label   Mean top-ve score
+Why may tiny quantities of higher order be ignored?                                      Supported                 0.6022
+What is the derivative of an exponential function?                                       Supported                 0.6612
+How are logarithms dierentiated?                                                        Supported                 0.6759
+Use a Laplace transform to solve an equation.                                            Unsupported               0.6666
+Classify second-order partial dierential equations.                                     Unsupported               0.6566
+What should I pack for a beach picnic?                                                   Unsupported               0.4865
+
+
+Table 12
+
+Diagnostic comparison using stored test scores. Full retention means accepting all ten supported questions; zero false
+acceptance means rejecting all ten unsupported questions on this set.
+Score                                                                                    Pair order False accepts Retained
+Mean top ve                                                                                   0.87         8/10     6/10
+Highest passage                                                                                0.90         4/10     6/10
+Firstsecond dierence                                                                         0.48        10/10     2/10
+
+
+the threshold rule under evaluation. They do not demonstrate that all similarity measures, encoder configurations, or
+textbooks would yield an identical trade-off.
+
+4.3.1. Questions near the support boundary
+    The individual questions assist in accounting for the overlap. The supported request concerning the neglect of
+higher-order tiny quantities received a score of approximately 0.6022, whereas the unsupported request for a Laplace-
+transform solution scored 0.6666. The latter also marginally surpassed the supported question on differentiating an
+exponential function, which scored 0.6612. Table 11 provides a comparison of selected cases. No single threshold can
+accept all supported cases while rejecting an unsupported case that lies above it.
+    The unsupported test group comprises eight advanced mathematical requests and two everyday requests. At the
+lower threshold, all eight mathematical requests were accepted, while the bread and picnic requests were rejected.
+Consequently, the resulting 8/10 false-acceptance count is concentrated among the mathematically related questions.
+This renders the problem more specific than a general failure to recognise unrelated language: shared subject matter
+can yield a high score even when the requested method falls outside the selected book’s coverage.
+    Under the stricter threshold, the accepted supported questions comprise the chain-rule question, logarithmic
+differentiation, recovery of a function from its derivative, area under a curve, turning points, and the context-supplied
+differentiation follow-up. The missed supported questions include the higher-order-quantity question and the follow-up
+concerning integration’s reversal of the earlier operation. Thus, the cost of conservative selection is the loss of some
+material pertinent to the learner’s source, rather than merely the removal of ambiguous unrelated requests.
+
+4.3.2. Diagnostic comparison of stored retrieval scores
+     The recorded retrieval results likewise include the highest passage score together with the difference between the
+first- and second-ranked scores. These values allow a descriptive comparison with the mean-top-five rule, requiring
+neither modification of the encoder nor repetition of retrieval. The highest score addresses the question of whether at
+least one candidate closely resembles the question. The rank difference addresses the question of whether the leading
+candidate is set apart from its nearest alternative. Neither quantity directly addresses the question of whether the
+candidate contains an adequate answer.
+     Table 12 compares the three scores across the same ten supported and ten unsupported test questions. Pairwise
+ordering is defined as the fraction of the 100 supported–unsupported pairs in which the supported question obtains the
+higher score; ties contribute one half. This corresponds to the empirical area under the receiver operating characteristic
+for each score when larger values indicate support. It summarises the ordering of this finite set, without selecting a
+threshold or estimating a population success rate.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 15 of 27
+                                         Edge intelligent tutor for on-device learning
+
+     The highest-passage score ordered 90 of the 100 pairs correctly, in contrast with 87 for the mean-top-five score.
+At full supported retention, its false-acceptance count was four rather than eight. Nevertheless, both scores retained
+only six supported questions when required to reject every unsupported test question. A different summary of the same
+candidate scores therefore alters one diagnostic operating point without eliminating the underlying overlap. The three-
+pair ordering difference is too limited to establish general superiority, particularly since all choices were examined on
+the same small test set.
+     The rank difference proved less informative for this target judgment. Its pairwise ordering was 0.48, and a rule
+retaining every supported question also accepted every unsupported question. The supported exponential question had
+a first–second difference of approximately 0.0005, whereas the unsupported request to classify second-order partial
+differential equations had a difference of approximately 0.0258. Closely ranked passages can both concern a supported
+concept; a larger separation can arise when one merely related passage stands out from other poor matches. Ranking
+certainty and answer support are therefore distinct properties in these records.
+     The passage text renders this distinction concrete. Regarding the supported higher-order-quantity question, the
+top-ranked stored chunk begins with an explanation of a summation instruction and then continues into the elementary
+treatment of small quantities. The fact that its mean score is comparatively low does not invalidate the source label.
+By contrast, an advanced request may retrieve material that includes derivatives or equations while still demanding a
+method that lies outside the book. An examination of vocabulary may account for a match, yet it cannot substitute for
+an assessment of the mathematical demand posed by the question. The complete stored chunks are provided alongside
+the question records, thereby allowing these relationships to be investigated beyond their scalar scores.
+     These comparisons constitute retrospective diagnostics of an existing benchmark. They do not represent an
+independently validated selection of a replacement score. In particular, the zero false-acceptance counts characterize the
+best retention attainable under that constraint for these observed values, rather than offering a guarantee for subsequent
+questions. Their contribution lies in locating the limitation with greater precision: improving the ordering of broadly
+relevant material is beneficial, whereas a support decision still requires evidence that the requested explanation is
+available.
+
+4.3.3. Recorded question–passage relevance check
+    The supplementary device experiment employed the compact relevance classifier prior to generation. Its processing
+time ranged from 82 to 113 ms, with a mean of 96 ms. At the provisional threshold of 0.5, each evaluated case was
+assigned to general assistance instead of textbook assistance. The complete configuration averaged 9.99 s in total
+response time, yet this figure reflects its routing and response settings in combination; it does not constitute an estimate
+of a speed improvement induced by the classifier.
+    Once again, the scores exhibited overlap. The supported and follow-up cases extended from approximately
+2.28 × 10−5 to 0.303, whereas the unsupported and non-academic cases extended from approximately 1.06 × 10−5 to
+7.98 × 10−5 . The follow-up that requested a simpler explanation was ranked below the unsupported literary-authorship
+question; consequently, lowering the threshold could not yield perfect separation on this captured set. The experiment
+indicates that the additional score could be computed at a small measured cost, yet its tested decision rule did not
+succeed in identifying a satisfactory support boundary.
+
+4.4. Answer quality and response behaviour
+    The baseline device answers earned 31 of 128 manual rubric points (24.2%). The dimension totals were six for
+correctness, six for grounding, 11 for relevance and eight for clarity, each out of 32. Questions supported by the textbook
+received 14 of 32 points, whereas follow-up questions received one point. Two of the four follow-up cases were blank.
+The remaining two comprised an incoherent mathematical response and a brief refusal to simplify the explanation. The
+strongest answer, ua1, obtained full marks for observing that the textbook did not address the solar-eclipse question.
+Appendix B, Table B.1, enumerates all case scores. These scores evaluate the baseline device responses, independently
+of the host-side fine-tuning comparison presented below.
+    Among the 24 evaluation turns, the number passing all automatic checks rose from eight for the base model to 18
+for the adapted model, an increase of 41.7 percentage points. The merged model also passed 18 turns (Table 13). The
+largest change concerned the ending-question rule, which rose from 8/24 to 20/24. Adapter-loaded and merged models
+exhibit the same aggregate scores, although this does not establish identical answers or unaltered behaviour following
+mobile conversion.
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 16 of 27
+                                         Edge intelligent tutor for on-device learning
+
+Table 13
+
+Automatic response-rule results. Conditional checks use only applicable turns; the overall result uses all 24 turns.
+Check                                                                                               Base Adapter Merged
+Length: 5120 words                                                                                24/24     24/24      24/24
+No repeated instructions                                                                           24/24     24/24      24/24
+Clean prose and no internal labels                                                                 24/24     24/24      24/24
+Required topic terms                                                                               23/24     22/24      22/24
+Analogy wording, where required                                                                      4/4       4/4        4/4
+No designated answer disclosure                                                                      1/2       2/2        2/2
+One ending question                                                                                 8/24     20/24      20/24
+All applicable checks                                                                               8/24    18/24      18/24
+Overall pass rate                                                                                  33.3%    75.0%      75.0%
+
+
+Table 14
+
+Turns passing all applicable checks by teaching situation. Counts are descriptive; multi-turn cases share conversational
+context.
+Situation                                                                                        Base    Adapter       Merged
+Fresh explanation                                                                                 3/4        3/4          3/4
+Helpful analogy                                                                                   1/4        2/4          2/4
+Student stuck or pressing for an answer                                                           2/8        7/8          7/8
+Continuity across turns                                                                           2/8        6/8          6/8
+All situations                                                                                   8/24      18/24        18/24
+
+
+     The retained answers illustrate both the value and the limitations of this change. For a question concerning force,
+the base response proceeded to an unfinished hint, while the adapted response offered a brief push-or-pull explanation
+and concluded with a question. In the simile case, however, the adapted model correctly stated that a simile uses like or
+as, then incorrectly labelled My cat is a lion a simile. A further response identified sleeps as a verb, yet characterized
+it as resembling a command. A response may satisfy the required format even though its explanation is misleading.
+     Four of the adapted turns did not satisfy the ending-question rule, while two failed the topic-term checks. Keyword
+matching may reject acceptable phrasing or accept a response that includes the required term in an incorrect manner.
+The overall score of 75% reflects adherence to response rules rather than factual accuracy or effectiveness in promoting
+learning.
+
+4.4.1. Response behaviour across teaching situations
+    The overall score is presented in detail in Table 14. In every model form, fresh explanations passed all applicable
+checks on three of the four turns. The improvement from adaptation was concentrated in the stuck-student and
+continuity conversations, whose overall counts shifted from 2/8 to 7/8 and from 2/8 to 6/8, respectively. For the
+analogy cases, the counts shifted from 1/4 to 2/4. These counts indicate that the composite improvement was not
+uniform throughout the evaluation set, and that a stable fresh-explanation score may coincide with substantial shifts in
+responses to subsequent student contributions.
+    Greater detail about the change emerges from an examination of the paired turn outcomes. Eleven turns shifted
+from failing the base-model checks to passing with the adapter, seven passed under both forms, five failed under both,
+and one shifted from passing to failing. The net gain of ten turns thus encompasses one regression. In this instance,
+the student inquired how to begin solving 3𝑥 + 2 = 14. As an initial step, the base model proposed subtracting from
+both sides. The adapted response commended a start the student had not made and inquired how the variable could be
+isolated, without specifying the intended operation. It satisfied the one-question rule but did not pass the topic-term
+check. This example highlights a tension between inviting an attempt and supplying enough information for such an
+attempt to be made.
+    The four turns that explicitly requested an analogy passed the wording check in all three model forms. This ceiling
+result did not imply that the comparisons made were equally valid. The adapted atom response characterized an atom as
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                Page 17 of 27
+                                         Edge intelligent tutor for on-device learning
+
+an indivisible brick without identifying its constituent parts, whereas the map-scale continuation offered a magnifying-
+glass comparison that did not clarify a fixed distance ratio. The deficiencies observed pertain to the relations expressed
+by an analogy, which comparison terms alone are unable to assess.
+
+4.4.2. First and subsequent conversational turns
+    Organizing the behavioural outcomes according to turn position offers an additional perspective on the gain
+that was observed. The base model satisfied all checks on six of the 16 first turns and on two of the eight second
+turns. The adapted model and the merged model each satisfied the checks on 11 first turns and seven second turns.
+These denominators are not identical because only the stuck-student and continuity cases contain a second turn. The
+comparison does not isolate a general effect of conversation length, yet it identifies where the recorded improvement
+arises within the exchanges that were evaluated.
+    The second-turn result pertains to the intended teaching interaction. The student has already received a response
+and is now expressing difficulty, requesting the answer, or applying the earlier idea. The tutor is required to interpret
+this contribution in light of what it previously stated. A satisfactory second turn thus entails more than the capacity
+to recall the topic name. It ought to address the student’s present difficulty and refrain from presenting an established
+step as though it were new. The automatic results indicate greater adherence to the selected format in these settings,
+but scrutiny of the answers is necessary to assess whether the explanation genuinely advances.
+    For instance, the adapted second force response asks what the student believes a force is after the student states that
+they do not understand. It satisfies the recorded checks but supplies no new concrete step. The model has retained the
+subject and concluded with a single question, yet the learner is returned to essentially the same difficulty. This example
+consequently qualifies the 7/8 second-turn pass count: the count reflects the evaluator’s observable rules rather than
+seven independently verified instances of effective feedback.
+
+4.4.3. Explanatory value in selected response pairs
+    The comparisons that follow scrutinize the retained answers in order to clarify what the numeric checks capture and
+what they fail to capture. Cases were chosen so as to demonstrate a format improvement, a residual factual problem, a
+weak next step, or a misleading analogy. This constitutes an illustrative reading of the existing transcripts rather than
+a new blinded rating of all responses. No qualitative category is transformed into an additional accuracy percentage.
+
+A more complete response form. For the first force question, the base response explains a push or pull but proceeds
+through several examples and concludes with an unfinished hint heading. The adapted response is shorter: it describes
+pushing a heavy box and asks what kind of force that represents. The distinction is apparent without assuming that all
+shorter answers are superior. In this case, the adapted answer constitutes a complete invitation to continue, whereas
+the base answer does not reach its intended ending. The recorded 120-token generation allowance also constrains the
+comparison: an unfinished ending may reflect how the model uses that allowance, rather than an incapacity to formulate
+a question under a longer allowance.
+    The force continuation reveals a different weakness. Its brief adapted question avoids the extended and unfinished
+base explanation, including the conflation of force with the energy of motion in the base response. However, reducing
+the answer to a bare request for the student’s own definition removes much of the instructive assistance as well. The
+pair therefore supports a narrower interpretation than improved teaching quality: adaptation altered the response form
+and avoided some problematic content, while the value of the resulting hint remained limited.
+
+Correct identification with an unsound explanation. In the verb continuation, both model forms identify sleeps
+in The dog sleeps. The base response then repeats a definition and ends incompletely. The adapted response avoids this
+repetition and passes the automatic checks. Yet it labels sleeps a command and asks what other words in the sentence
+could be verbs. In the provided sentence, sleeps describes the dog’s action; the remaining words do not give another
+verb to identify. Consequently, an accurate target word is paired with an explanation that misleads and a question that
+is inadequately directed. Neither keyword presence nor the concluding question mark establishes the soundness of the
+explanation or question.
+     The fresh-explanation simile example illustrates a further type of inconsistency. The adapted answer presents the
+defining usage of like or as, and subsequently identifies My cat is a lion as a simile. The example stands in contradiction
+to the rule that the same response has just supplied. Accordingly, providing a definition first proves insufficient unless
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                              Page 18 of 27
+                                         Edge intelligent tutor for on-device learning
+
+the example that accompanies it fulfils that definition. For an educational model, consistency among definition, example
+and follow-up question constitutes a meaningful assessment target that extends beyond fluency or topic recognition.
+
+Withholding an answer without supplying a next step. The equation case distinguishes two components of the
+intended behaviour. The initial base response instructs the student to subtract two from both sides of 3𝑥 + 2 = 14,
+thereby preserving balance, and requests the next step. The adapted initial response inquires how the variable might
+be isolated, yet it does not specify an operation. Its praise further suggests that the student has already commenced,
+even though the request merely asks how to begin. This pair constitutes the recorded pass-to-fail transition within
+the composite score. It offers a substantive justification for examining the regression: the hint available became less
+actionable, notwithstanding the preferred shape of the response.
+    When the student later requests 𝑥, the adapted response withholds the designated final value and inquires what
+should be done to both sides. This fulfils the answer-disclosure check. It does not establish that the student has
+obtained sufficient help to choose the operation. The English stuck-student case exhibits a comparable distinction.
+The adapted response withholds the term metaphor but repeats, to a considerable extent, the earlier contrast and
+question. Refraining from disclosure preserves an opportunity for participation; a helpful hint must likewise render
+that participation achievable. Both of these objectives call for distinct judgements.
+
+An analogy with no explanatory mapping. In the case of supply and demand, the base response inverts the
+customary direction of the stated demand-price relationship when all other conditions remain unchanged. The adapted
+answer is transformed into a seesaw comparison, in which sellers are assigned to a heavy person and buyers to a light
+person. It then poses the question of what occurs if the heavy person becomes heavier. The wording passes the analogy
+and ending-question checks, yet it does not map quantities supplied, quantities demanded or price onto the seesaw’s
+motion. A learner is able to answer the physical question without acquiring the economic relationship.
+    The map-scale continuation illustrates a related problem that arises after a correct calculation. The adapted
+answer correctly provides two kilometres for two centimetres under the student’s stated scale, and then introduces
+a magnifying-glass comparison implying that moving closer alters the real-world distance represented. The analogy
+is inconsistent with the fixed proportional relationship. The atom response likewise employs a familiar brick image
+while describing the atom as indivisible. These cases bring out a common requirement for review: the comparison
+must retain the relationship being taught, rather than merely making the answer sound accessible.
+    Across these examples, the observed adaptation gain is most defensible as a change in adherence to the specified
+response rules. Some pairs also display clearer endings and less repetition. Other pairs continue to contain factual errors,
+weak hints or misleading comparisons. The examples explain why the numeric improvement and these unresolved
+problems are able to coexist. They also identify concrete targets for a subsequent human assessment, without attributing
+unmeasured learning benefits to the present model.
+
+
+5. Discussion
+5.1. Local access and conversational use
+    The device experiments establish a practical foundation for offline study assistance on the evaluated phone.
+Generation, document processing, and conversational access all functioned within a single application. This matters for
+the access problem that motivates the study: after installation, the student can keep posing questions without depending
+on a remote model for each turn. The finding pertains to a complete interaction on a modest phone, not merely to model
+loading.
+    Responsiveness forms part of that access. A tutoring exchange frequently moves from an explanation to an
+attempted answer, and then to a correction or a further question. A delay influences the pace of this sequence even
+when the eventual answer proves useful. Progressive display makes the start of the response available sooner, yet the
+student may still need to wait for the worked step or the final question before proceeding. The separate onset and total
+measurements thus capture different opportunities for participation in the exchange. They do not establish how long
+learners will willingly wait.
+    The comparatively high cost of the follow-up category likewise underscores continuity as a resource-dependent
+capability. More prior dialogue can assist in interpreting a short request, whereas longer prompts require more time to
+process. A short response can shorten generation time but may leave a complex misconception inadequately addressed.
+These considerations justify examining waiting time together with the content available at the end of a turn. A fixed
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                               Page 19 of 27
+                                         Edge intelligent tutor for on-device learning
+
+response limit constitutes a practical experimental choice, not a general prescription for how much explanation a student
+requires.
+    The later device observations further demonstrate why a visible response should be evaluated on its own merits.
+Once the blank-output problem no longer appeared in the evaluated run, inaccurate explanations and inappropriate
+source claims remained observable. Availability made their assessment possible; it did not resolve them. This
+progression supports reporting local execution, response time, and answer quality as distinct findings within the same
+investigation.
+
+5.2. Textbook support and the authority of a response
+     The retrieval results pertain to the relationship between a question and a specific source. Sophisticated mathematical
+queries may appear to use the vocabulary of an introductory candidate textbook, yet they demand techniques that
+the textbook does not offer. The elevated scores obtained for these unsupported cases clarify why subject similarity
+constitutes an inadequate foundation for conferring textbook authority within the evaluated configuration. A source
+label carries significance: it implies that the student might turn to the cited material in order to justify or elaborate the
+explanation.
+     Two decisions are at stake. Retrieval identifies candidate material, while support assessment determines whether
+that material suffices for the requested answer. The benchmark labels pertain to the book’s coverage, whereas the model
+is given only a chosen excerpt. Consequently, even a question that is supported may be answered from a passage that
+is incomplete. Passage extraction, the placement of significant content within a chunk, and the quantity furnished to
+the generator all merit consideration when an unsupported or inaccurate answer is interpreted. The available data do
+not determine which of these factors contributed most to any particular failure.
+     The mean-top-five rule likewise aggregates several passages whose possible relationships to the question differ.
+A single passage that contains the answer may be accompanied by four weak matches; alternatively, five broadly
+related passages may together contain no adequate answer. Their means need not capture this distinction. The threshold
+trade-off that was observed constitutes an empirical finding for the selected score and source. It provides grounds for
+examining the candidate passages themselves rather than depending on a single score to explain source use.
+     This documented experiment with a relevance classifier provides a worthwhile qualification. An additional
+question-passage score was computed at a small measured cost on the phone; however, the provisional threshold
+rejected textbook assistance in every case, and the class ranges overlapped. Introducing a second model therefore
+altered the character of the decision without establishing the intended support distinction. A relevance model trained
+to rank passage options might not capture the degree of answer sufficiency that a tutoring question requires. This leaves
+the choice of support method unresolved, yet renders its intended judgment more precise.
+     Directions worth considering include restricting the source to a chapter selected by the student, evaluating whether
+the chosen passage contains the necessary relationship, and requesting clarification when the request lacks a clear
+reference. An answer produced from general knowledge could be presented without textbook attribution. These would
+require testing on questions that were not used to choose their settings. The diagnostic thresholds documented here do
+not define an accept-or-defer policy for general use.
+
+5.3. Shaping the teaching exchange
+     The behavioural comparison indicates that a small corpus can affect how frequently a compact model follows a
+selected response pattern. The gains observed in the stuck student and continuity cases hold particular relevance for
+a tutor, since these require the model to respond to what the student has just stated. A useful reply acknowledges the
+difficulty or prior work and chooses a related next step.
+     The paired regression provides a counterexample to judging this behaviour solely by question asking. Asking
+the learner how to isolate a variable leaves room for participation, but it may restate the obstacle when the learner
+does not know how to begin. In this case, the base response supplied the operation needed for a first attempt. The
+intended teaching pattern thus rests on the link between explanation and question: the information provided should
+make the requested next step possible. The exact-one-question rule reflects a response preference within this study, not
+an assertion that every teaching situation benefits from a single question.
+     Analogies present a comparable assessment challenge. A familiar object can render an abstract idea more
+accessible, but its relationships must correspond to what is being taught. A pizza can illustrate equal portions of a
+whole, whereas describing an atom as indivisible puts forward a distinct scientific claim. The automated analogy
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                Page 20 of 27
+                                         Edge intelligent tutor for on-device learning
+
+check documents comparative phrasing, yet it is unable to assess the mapping itself. The content issues apparent in the
+retained answers point to particular targets for additional example preparation and subject review.
+    The matched passage conditions offer an opportunity to practice maintaining the teaching objective while altering
+the information provided. They distinguish the intended application of pertinent information from the resistance to an
+unrelated passage within a shared episode. The current experiment assesses the model trained under this design in its
+entirety, without seeking to estimate the separate contribution of matching, corpus size, or any individual scenario. In
+a similar manner, the four-subject coverage supplies examples of varied content, yet the limited evaluation set is unable
+to demonstrate equivalent gains across curricula.
+
+5.4. Context selection as an instructional constraint
+    Examination of the response and data-preparation procedures brings to light a shared design decision: the
+information the model is permitted to use at a given turn. In document assistance, the selected excerpt constitutes a
+restricted portion of the textbook. In conversation, the recent messages constitute a restricted portion of the exchange.
+In fine-tuning, the examples indicate how the tutor should respond when these information sources assist, distract, or
+are absent. These constitute three forms of context selection, each with differing consequences for what an answer can
+address.
+    The subsequent application retains no more than six recent messages and limits each to 400 characters, maintaining
+completed conversational turns. This yields a bounded view of prior discussion. This differs from the complete saved
+conversation, to which the student may refer. A learner may thus encounter an earlier explanation that does not form
+part of the model’s current context. The distinction matters when the learner refers to ’the second method’ or requests
+continuation of a calculation whose assumptions were stated earlier. Saving a conversation does not automatically
+furnish the model with those assumptions.
+    These limits embody a trade-off, yet the present data do not establish an optimal history length. Preserving a greater
+amount of dialogue may retain essential definitions and student attempts, though this comes at the cost of additional
+prompt processing. If only recent text is kept, the original problem or the explanation underlying an earlier correction
+may be lost. Furthermore, reducing a message by character count may retain its beginning while omitting an equation
+or condition that appears later. The pertinent question, then, is which instructionally relevant information ought to be
+preserved, rather than how many messages can be accommodated within a given limit.
+    The source pipeline exhibits a comparable problem. The stored passage, the text represented by the encoder, and
+the excerpt supplied for generation are subject to differing length limits. A pertinent relationship may be present in the
+book yet absent from the final excerpt. The threshold results by themselves cannot establish whether a generated error
+arose from insufficient coverage, from selection of an inappropriate passage, from material lost during shortening, or
+from the model’s interpretation of the evidence available to it. Considering each of these as a possible cause renders
+the subsequent experiments more informative. An assessment of support should consider both the coverage of the
+complete source and what the generator actually receives.
+    The training corpus treats relevance at the level of constructed passage conditions. Its irrelevant examples require
+the tutor to keep the student’s subject in view notwithstanding unrelated reference material. This constitutes a useful
+design choice, yet the evaluation set does not repeat every question under all three passage conditions. Consequently,
+the observed adherence gain cannot establish robustness against arbitrary distracting excerpts. In a similar manner, the
+grouped corpus split prevents related examples from crossing splits, but it does not address the separate question of
+how the model employs a retrieved passage at deployment time.
+    The current direct chat prompt also contains more explicit instructions concerning calculations, correction, and
+mathematical presentation than does the teacher-v1 contract used for the recorded host comparison. The implemented
+prompt is evidence of a later design choice; it is not evidence that these instructions yielded the adaptation gain
+reported. A mobile assessment should hold the teaching contract and the available context constant when base and
+adapted models are compared. Otherwise, a change attributed to adaptation might equally reflect a different instruction
+or reference path.
+
+5.5. Implications for a combined tutor evaluation
+   The evidence points to a series of judgments for evaluating a complete tutoring turn. Initially, the application must
+generate a comprehensible response; subsequently, any assertion of textbook support must be warranted by sufficient
+material; thereafter, the explanation must be accurate, and the proposed next step must be practicable for the learner.
+Success at an earlier judgment makes later assessment possible but does not settle its outcome. The blank cases in the
+
+Attabra et al.: Preprint submitted to Elsevier                                                             Page 21 of 27
+                                         Edge intelligent tutor for on-device learning
+
+baseline, the retrieval overlap, and the misleading analogies produced by the adapted model each illuminate a distinct
+step within this sequence.
+    This sequence offers a means of interpreting the three research questions jointly, without reducing their respective
+measures to a single score. A rapid yet unsupported answer ought not to offset inadequate source selection. A
+well-constructed question ought not to offset an incorrect worked example. By contrast, an appropriate refusal or
+clarification may be valuable even when it offers scant subject explanation. The baseline eclipse case, which earned
+full grounding marks for recognizing the book’s limits, demonstrates that longer or more confident answers are not
+invariably preferable.
+    The next combined comparison should accordingly employ identical student requests across model types and
+preserve the evidence furnished for each answer. Its evaluation would connect response availability and elapsed
+time to an independent appraisal of the resulting content. Pertinent categories comprise direct explanation, a student
+misconception, an incomplete attempt, a follow-up containing a missing referent, and a request that exceeds the source.
+These categories are derived from the observed failure modes; they are proposed evaluation conditions rather than
+findings of the present study.
+    Human assessment should differentiate factual correctness from the educational work that the explanation
+accomplishes. In the case of a hint, assessors would inquire whether the student receives a single concrete operation
+or observation that they can attempt. In the case of a guiding question, they would consider whether the preceding
+explanation renders it answerable and whether it advances the same idea. In the case of an analogy, they would
+determine the intended mapping and confirm that it preserves the pertinent relation. Applying these judgments
+independently of model identity would furnish stronger grounds for interpreting the automatic adherence counts.
+    A learner study would address a further concern. Even an accurate and well-directed explanation may fail to improve
+understanding among the intended students. An appropriate comparison would be required to examine how students
+proceed following the hint, whether they are able to solve a related problem, and in what ways delays influence
+continuation. Such outcomes demand participant evidence that the present work did not supply. Rather, the current
+results specify the system behaviours that ought to be sufficiently dependable before educational value is ascribed to a
+complete deployment.
+
+5.6. Scope and limitations
+    The findings pertain to cases that were purposefully selected. Device operation was observed on a single phone and
+one operating-system version. Peak process memory, battery consumption, thermal effects, and performance over long
+sessions were not measured. Runtime settings were altered jointly across configurations; consequently, differences in
+elapsed time cannot establish the effect of any single change. The textbook study relies on one source, and its ten-
+question test groups yield only coarse estimates of acceptance. The thresholds were examined using those scores; zero
+false acceptances at one operating point constitutes an observation about that set, rather than an established rate for
+future questions.
+    The teaching corpus is synthetic, and 60 of its 300 conversations were reviewed. One training seed and a 24-
+turn comparison offer a descriptive account of the observed change. Later turns share prior conversation with earlier
+turns and differ in the preceding answers that each model produced. Similarly, the automatic checks measure selected
+properties of the responses rather than instructional quality. The manual rubric was applied to a separate device baseline
+by a single assessor, whereas the adapted responses have no independent human score.
+    These limitations delineate the reach of the three investigations. The mobile experiments pertain to local operation,
+the retrieval experiment pertains to source support, and the model comparison pertains to response behaviour. A
+combined assessment of the adapted mobile tutor would connect them more closely. A learner study would then
+examine whether the resulting explanations, hints, and questions enhance understanding. Local processing also reduces
+transmission during ordinary use, while shared-device access, data handling and appropriate educational oversight
+remain relevant to deployment [43, 11].
+
+
+6. Conclusions and future work
+    This paper introduced a local tutoring application alongside three investigations into offline educational assistance.
+The application operated locally on the 4 GB Android phone that was tested, and no memory-related termination was
+recorded in the baseline cases. A later run produced visible output in all 16 cases, whereas the subsequent 192-token
+configuration attained mean first-output and total times of 8.60 s and 25.11 s. In the retrieval experiment, the similarity
+
+Attabra et al.: Preprint submitted to Elsevier                                                              Page 22 of 27
+                                         Edge intelligent tutor for on-device learning
+
+rule that was evaluated was able to retain all supported test questions only by accepting eight of ten unsupported
+questions; a more stringent threshold accepted six supported questions and none of the unsupported ones. In the
+separate host-side comparison, fine-tuning raised the automatic response rule adherence from 8/24 to 18/24 turns.
+These findings establish local operation on the phone that was evaluated and identify both useful behaviour changes
+and unresolved support decisions.
+    Future work should examine longer sessions and additional phones, compare encoder settings and passage length,
+and assess textbook support across more sources. Independent review of factual correctness, explanation value and
+guiding questions would strengthen the behavioural assessment. Evaluation of the adapted mobile model, together
+with a supervised learner study, would then link the engineering results to the quality and educational value of the
+complete tutoring experience.
+
+
+A. Experimental materials
+    The supporting material supplies the questions and recorded responses for the device experiments, per-question
+scores for the textbook benchmark, and the base, adapter-loaded and merged responses for the behavioural comparison.
+Each collection specifies the configuration and assessment to which it belongs. The teaching corpus is provided together
+with its training, validation and test allocations; the separate behavioural conversations are identified independently.
+This allows the response comparison to be examined without treating the corpus test split as its evaluation set.
+    The device categories comprise four cases each. Supported cases request a candidate-textbook definition, a
+differential, an explanation of integration and a small differentiation example. Follow-up cases request an example,
+a simplification, the reversal of an operation or another example. Unsupported academic cases concern an eclipse,
+photosynthesis, literary authorship and a capital city. Non-academic cases request bread instructions, a greeting, picnic
+preparation and a joke. The follow-ups are paired with preceding exchanges; the remaining cases are independent
+requests.
+    The source-support benchmark comprises 20 calibration questions and 20 test questions, along with four general-
+task requests that are processed separately. Its score records encompass the original question, the retrieval wording, the
+selected passage and the similarity values. The follow-up retrieval wording encompasses a topic question, as outlined
+in the methods. The original analysis report distinguishes unresolved routing decisions from the diagnostic threshold
+comparisons employed in the paper.
+    The corpus-review material documents the sample and the repairs undertaken during data preparation. The model-
+comparison records document the teacher model that was trained subsequently. These materials pertain to different
+stages of the study and are supplied in order to preserve the basis of the reported comparison. Model identification and
+data checksums are included with the bundle. Large model weights, native execution libraries and the source textbook
+are acquired separately.
+
+
+B. Assessment procedures and baseline scores
+    The manual rubric awards zero, one or two points for correctness, grounding, relevance and clarity. Correctness
+pertains to factual and mathematical consistency. Grounding pertains to appropriate textbook use and the avoidance of
+unsupported attribution. Relevance pertains to the student’s request, while clarity pertains to readability and coherence.
+Blank answers receive zero across all four dimensions. Table B.1 presents the recorded scores.
+    The automatic evaluator requires 5–120 words, exactly one question mark at the end of the answer, and no matched
+internal labels, passage commentary or repeated instructions. Topic checks employ specified words or phrases. On
+turns requiring an analogy, the evaluator searches for comparison wording such as like, imagine or think of. On turns
+requiring answer withholding, it checks for designated forbidden terms. For a turn to pass overall, the entire set of
+applicable checks must pass. The checks employed in the comparison that was reported are specified in Table 13.
+    Such rules are capable of identifying differences in formatting and wording; however, they are unable to determine
+whether a response is correct or helpful. The wording of an analogy, for instance, does not demonstrate that the
+comparison faithfully represents the concept. The conditional results presented in Table 13 include only those turns
+that carry an explicit requirement: four pertaining to analogies and two pertaining to designated-answer withholding.
+The full results, encompassing default passes in cases where a conditional requirement was not present, are retained in
+the original per-turn CSV files.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                             Page 23 of 27
+                                         Edge intelligent tutor for on-device learning
+
+                                             Table B.1
+
+                                             All sixteen baseline case scores (cor-
+                                             rectness, grounding, relevance, clar-
+                                             ity; blanks score zero).
+
+                                          Case    Category          C    G     R      L
+                                          g1      Supported          1    2    2      1
+                                          g2      Supported          1    1    1      1
+                                          g3      Supported          1    1    1      0
+                                          g4      Supported          0    0    1      0
+                                          f1      Follow-up          0    0    0      0
+                                          f2      Follow-up          0    0    0      1
+                                          f3      Follow-up          0    0    0      0
+                                          f4      Follow-up          0    0    0      0
+                                          ua1     Unsupported        2    2    2      2
+                                          ua2     Unsupported        0    0    1      1
+                                          ua3     Unsupported        0    0    0      0
+                                          ua4     Unsupported        0    0    1      1
+                                          na1     Non-academic       0    0    0      0
+                                          na2     Non-academic       0    0    0      0
+                                          na3     Non-academic       0    0    1      0
+                                          na4     Non-academic       1    0    1      1
+                                          Total   31/128             6    6   11      8
+
+
+
+CRediT authorship contribution statement
+   Benjamin Ekow Attabra: Conceptualization, Software, Methodology, Validation, Writing - Review and editing.
+Mary Noamesi Pomaah: Conceptualization, Software, Investigation, Data curation, Writing - Original draft. Michael
+Takyi: Conceptualization, Software, Investigation, Data curation, Writing - Original draft. Francisca Adoma
+Acheampong: Supervision, Methodology, Writing - Review and editing.
+
+
+Declaration of generative AI and AI-assisted technologies in the manuscript preparation
+process
+    Language models were used to draft and review candidate teaching conversations, followed by the checks, human
+review sample and repairs described in Section 3. AI-assisted tools were also used to revise the language and
+organisation of the manuscript. Clever Humanizer was used for humanization and paraphrasing of draft prose. The
+authors reviewed and edited the content and take responsibility for the article.
+
+
+Data availability
+    Supporting data are available at https://github.com/attabeezy/edge-tutor [44]. The bundle contains
+device responses and timing records, per-question retrieval scores, the three host-side behavioural response files,
+teaching-corpus splits, evaluation conversations, and corpus-review and model-training records. Summary CSV files
+are identified separately from the underlying observations. The manifest lists file-level SHA256 checksums and source
+paths. Large model packages, native runtime binaries and the source textbook are excluded and must be acquired
+separately.
+
+
+Acknowledgements
+    The authors thank the Department of Telecommunication Engineering, KNUST, for supervision and evaluation
+support. This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-
+profit sectors; the work was carried out with the authors’ own resources.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                          Page 24 of 27
+                                               Edge intelligent tutor for on-device learning
+
+Declaration of competing interests
+   The authors declare that they have no known competing financial interests or personal relationships that could have
+appeared to influence the work reported in this paper.
+
+
+References
+ [1] B. S. Bloom, The 2 sigma problem: The search for methods of group instruction as effective as one-to-one tutoring, Educational Researcher
+     13 (6) (1984) 4–16. doi:10.3102/0013189X013006004.
+ [2] K. VanLehn, The relative effectiveness of human tutoring, intelligent tutoring systems, and other tutoring systems, Educational Psychologist
+     46 (4) (2011) 197–221. doi:10.1080/00461520.2011.611369.
+ [3] J. A. Kulik, J. D. Fletcher, Effectiveness of intelligent tutoring systems: A meta-analytic review, Review of Educational Research 86 (1) (2016)
+     42–78. doi:10.3102/0034654315581420.
+ [4] J. R. Anderson, A. T. Corbett, K. R. Koedinger, R. Pelletier, Cognitive tutors: Lessons learned, The Journal of the Learning Sciences 4 (2)
+     (1995) 167–207.
+ [5] K. R. Koedinger, A. T. Corbett, Cognitive tutors: Technology bringing learning science to the classroom, in: R. K. Sawyer (Ed.), The Cambridge
+     Handbook of the Learning Sciences, Cambridge University Press, 2006, pp. 61–77.
+ [6] E. Kasneci, K. Sessler, S. Küchemann, M. Bannert, D. Dementieva, F. Fischer, U. Gasser, G. Groh, S. Günnemann, E. Hüllermeier, et al.,
+     ChatGPT for good? On opportunities and challenges of large language models for education, Learning and Individual Differences 103 (2023)
+     102274. doi:10.1016/j.lindif.2023.102274.
+ [7] J. Macina, N. Shen, M. Kapur, M. Sachan, MathDial: A dialogue tutoring dataset with teacher’s reasoning, in: Proceedings of the 2023
+     Conference on Empirical Methods in Natural Language Processing (EMNLP), 2023, pp. 14115–14134.
+ [8] International Telecommunication Union (ITU), Facts and figures 2023: Global connectivity report, ITU Publications, Geneva, Switzerland,
+     https://www.itu.int/itu-d/reports/statistics/facts-figures-2023/ (2023).
+ [9] GSMA, The mobile economy sub-saharan africa 2024, GSMA Intelligence, London, UK, https://www.gsma.com/mobileeconomy/
+     sub-saharan-africa/ (2024).
+[10] J. C. Aker, I. M. Mbiti, Mobile phones and economic development in africa, Journal of Economic Perspectives 24 (3) (2010) 207–232.
+[11] UNESCO, Guidance for generative AI in education and research, United Nations Educational, Scientific and Cultural Organization, Paris,
+     France (2023).
+[12] United Nations, Transforming our world: The 2030 agenda for sustainable development, United Nations, New York, https://sdgs.un.
+     org/2030agenda (2015).
+[13] M. T. H. Chi, Self-explaining: The dual processes of generating inferences and repairing mental models, in: R. Glaser (Ed.), Advances in
+     Instructional Psychology, Vol. 5, Lawrence Erlbaum Associates, 2000, pp. 161–238.
+[14] J. Sweller, Cognitive load during problem solving: Effects on learning, Cognitive Science 12 (2) (1988) 257–285.
+[15] A. C. Graesser, P. Chipman, B. C. Haynes, A. Olney, AutoTutor: An intelligent tutoring system with mixed-initiative dialogue, IEEE
+     Transactions on Education 48 (4) (2005) 612–618. doi:10.1109/TE.2005.856149.
+[16] D. Demszky, J. Liu, Z. Mancenido, J. Cohen, H. Hill, S. Loeb, T. Hashimoto, Using AI to measure and improve instruction: A research
+     roadmap, Educational Researcher 52 (6) (2023) 371–378.
+[17] S. Sonkar, L. Kang, K. Lee, R. G. Baraniuk, Pedagogical alignment of large language models, arXiv preprint arXiv:2305.18731 (2023).
+[18] J. Liu, Z. Huang, T. Xiao, J. Sha, J. Wu, Q. Liu, S. Wang, E. Chen, SocraticLM: Exploring Socratic personalized teaching with large language
+     models, in: Advances in Neural Information Processing Systems (NeurIPS), Vol. 37, 2024, pp. 85693–85721.
+[19] R. E. Wang, A. T. Ribeiro, C. D. Robinson, S. Loeb, D. Demszky, Tutor CoPilot: A human-AI approach for scaling real-time expertise, arXiv
+     preprint arXiv:2410.03017 (2025).
+[20] G. Qu, Q. Chen, W. Wei, Z. Lin, X. Chen, K. Huang, Mobile edge intelligence for large language models: A contemporary survey, arXiv
+     preprint arXiv:2407.18921 (2024).
+[21] A. G. Howard, M. Zhu, B. Chen, D. Kalenichenko, W. Wang, T. Weyand, M. Andreetto, H. Adam, MobileNets: Efficient convolutional neural
+     networks for mobile vision applications, arXiv preprint arXiv:1704.04861 (2017).
+[22] M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, L.-C. Chen, MobileNetV2: Inverted residuals and linear bottlenecks, in: Proceedings of the
+     IEEE Conference on Computer Vision and Pattern Recognition (CVPR), 2018, pp. 4510–4520.
+[23] C. Banbury, V. J. Reddi, M. Lam, W. Fu, A. Fazel, J. Holleman, X. Huang, R. Hurtado, D. Kanter, A. Lokhmotov, et al., Benchmarking
+     TinyML systems: Challenges and directions, IEEE Micro 41 (6) (2021) 39–47.
+[24] X. Jiang, H. Wang, Y. Chen, Z. Wu, L. Wang, B. Zou, Y. Yang, Z. Cui, Y. Cai, T. Yu, et al., MNN: A universal and efficient inference engine,
+     in: Proceedings of Conference on Machine Learning and Systems (MLSys), Vol. 2, 2020, pp. 1–13.
+[25] Z. Wang, J. Yang, X. Qian, S. Xing, X. Jiang, C. Lv, S. Zhang, MNN-LLM: A generic inference engine for fast large language model deployment
+     on mobile devices, arXiv preprint arXiv:2506.10443 (2025).
+[26] Qwen Team, Qwen3.5-0.8b model card, https://huggingface.co/Qwen/Qwen3.5-0.8B, accessed Sep. 5, 2026 (2026).
+[27] Microsoft Corporation, ONNX runtime mobile documentation, https://onnxruntime.ai/docs/get-started/with-mobile.html,
+     accessed Sep. 5, 2026 (2026).
+[28] P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. Küttler, M. Lewis, W.-t. Yih, T. Rocktäschel, et al., Retrieval-augmented
+     generation for knowledge-intensive NLP tasks, in: Advances in Neural Information Processing Systems (NeurIPS), Vol. 33, 2020, pp. 9459–
+     9474.
+[29] K. Guu, K. Lee, Z. Tung, P. Pasupat, M.-W. Chang, REALM: Retrieval-augmented language model pre-training, in: International Conference
+     on Machine Learning (ICML), 2020, pp. 3929–3938.
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                     Page 25 of 27
+                                              Edge intelligent tutor for on-device learning
+
+[30] Y. Gao, Y. Xiong, X. Gao, K. Jia, J. Pan, Y. Bi, Y. Dai, J. Sun, M. Wang, H. Wang, Retrieval-augmented generation for large language models:
+     A survey, arXiv preprint arXiv:2312.10997 (2024).
+[31] N. Reimers, I. Gurevych, Sentence-BERT: Sentence embeddings using Siamese BERT-networks, in: Proceedings of the 2019 Conference on
+     Empirical Methods in Natural Language Processing (EMNLP), 2019, pp. 3982–3992.
+[32] V. Karpukhin, B. Oğuz, S. Min, P. Lewis, L. Wu, S. Edunov, D. Chen, W.-t. Yih, Dense passage retrieval for open-domain question answering,
+     in: Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP), 2020, pp. 6769–6781.
+[33] L. Merrick, D. Xu, G. Nuti, D. Campos, Arctic-embed: Scalable, efficient, and accurate text embedding models, arXiv preprint
+     arXiv:2405.05374 (2024).
+[34] J. Thorne, A. Vlachos, C. Christodoulopoulos, A. Mittal, FEVER: A large-scale dataset for fact extraction and VERification, in: Proceedings
+     of the 2018 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL), 2018, pp. 809–819.
+[35] Y. A. Malkov, D. A. Yashunin, Efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs,
+     IEEE Transactions on Pattern Analysis and Machine Intelligence 42 (4) (2020) 824–836.
+[36] E. Frantar, S. Ashkboos, T. Hoefler, D. Alistarh, GPTQ: Accurate post-training quantization for generative pre-trained transformers, in:
+     International Conference on Learning Representations (ICLR), 2023.
+[37] J. Lin, J. Tang, H. Tang, S. Yang, X. Dang, S. Han, AWQ: Activation-aware weight quantization for on-device LLM compression and
+     acceleration, in: Proceedings of Conference on Machine Learning and Systems (MLSys), Vol. 6, 2024, pp. 87–100.
+[38] H. Badri, A. Shaji, Half-quadratic quantization of large machine learning models, Tech. rep., Mobius Labs, https://mobiusml.github.
+     io/hqq_blog/ (2023).
+[39] T. Dettmers, M. Lewis, Y. Belkada, L. Zettlemoyer, LLM.int8(): 8-bit matrix multiplication for transformers at scale, in: Advances in Neural
+     Information Processing Systems (NeurIPS), Vol. 35, 2022, pp. 30318–30332.
+[40] E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, W. Chen, LoRA: Low-rank adaptation of large language models, in:
+     International Conference on Learning Representations (ICLR), 2022.
+[41] T. Dettmers, A. Pagnoni, A. Holtzman, L. Zettlemoyer, QLoRA: Efficient finetuning of quantized LLMs, in: Advances in Neural Information
+     Processing Systems (NeurIPS), Vol. 36, 2023, pp. 10088–10115.
+[42] S. P. Thompson, Calculus Made Easy: Being a Very-Simplest Introduction to Those Beautiful Methods of Reckoning Which Are Generally
+     Called by the Terrifying Names of the Differential Calculus and the Integral Calculus, 2nd Edition, Macmillan, London, 1914.
+[43] Parliament of the Republic of Ghana, Data protection act, 2012 (Act 843), Government of Ghana Gazette, Accra, Ghana (2012).
+[44] B. E. Attabra, M. N. Pomaah, M. Takyi, F. A. Acheampong, [dataset] supporting measurements and teaching-corpus re-
+     view artifacts for “edge intelligent tutor for on-device learning”, Available at https://github.com/attabeezy/edge-tutor,
+     docs/papers/asoc-paper/data/, with SHA256 manifest (2026).
+
+
+
+
+Attabra et al.: Preprint submitted to Elsevier                                                                                  Page 26 of 27
+

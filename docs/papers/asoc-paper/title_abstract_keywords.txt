@@ -1,0 +1,8 @@
+TITLE
+Edge intelligent tutor for on-device learning
+
+ABSTRACT
+Where internet access is restricted, tutoring assistants that depend on the cloud can be difficult to use. This paper presents a smartphone tutoring application that generates responses and processes textbooks directly on the phone. It employs a 0.8-billion-parameter language model, retrieves relevant passages and applies low-rank fine-tuning to teaching responses. Three investigations examine device operation, textbook support and response behaviour. On a phone with 4 GB of memory, the application ran locally without any recorded memory-related termination across 16 baseline cases. The estimated deployment size was 569.1 MB; the system reported 725–977 MB of available system memory during these cases. A subsequent run with internal reasoning disabled produced visible answers across all 16 cases, with a median first-output delay of 12.44 s. A 192-token run recorded mean first-output and total times of 8.60 s and 25.11 s. In the retrieval experiment, similarity scores overlapped for textbook-supported and unsupported questions. A threshold retaining all ten supported test questions accepted eight of ten unsupported ones; a stricter threshold accepted six supported questions and no unsupported ones. Separately, fine-tuning on the training portion of a 300-conversation corpus improved automatic response-rule adherence from 8/24 to 18/24 turns in a computer-based evaluation. These results demonstrate local operation of the application on the tested phone, identify limits of the evaluated similarity rule and show improved adherence to the chosen teaching format.
+
+KEYWORDS
+Edge intelligence; Offline tutoring; Small language models; Dense retrieval; Low-rank adaptation

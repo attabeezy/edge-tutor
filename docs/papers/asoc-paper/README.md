@@ -9,17 +9,25 @@ not overwrite this manuscript.
 ## Files
 
 - `main.tex` and `main.pdf`: expanded source and rendered review copy using
-  Elsevier's standard double-column CAS class (`cas-dc.cls`).
+  Elsevier's standard single-column CAS class (`cas-sc.cls`).
+- `supplementary.tex` and `supplementary.pdf`: supplementary material (experimental
+  materials, assessment procedures and all baseline case scores, corpus composition,
+  response-time distributions, retrieval boundary cases and selected response pairs).
+  Moved out of the article to keep it at 20 numbered pages; build it the same way.
+- `main_long_version.tex`: the full-length 35-page version before the cuts, kept for
+  reference. No result differs between the two versions.
 - `references.bib`: references, with corrected Arctic Embed, MNN-LLM and RAG
   survey author metadata. Numbered citations use `elsarticle-num.bst`.
 - `figs/`: existing artwork. Six figures are used in the revised manuscript;
   unused figures remain available as project material.
-- `cas-dc.cls`: the supplied Elsevier double-column class; the single-column
+- `cas-sc.cls`: the supplied Elsevier single-column class; the double-column
   class remains available as template material.
 - `data/manifest.md`: source mapping, interpretation notes and SHA256 checksums
   for the supporting bundle, including existing raw device, retrieval and
   behavioural records.
-- `highlights.txt`: four separate-file highlights, each under 85 characters.
+- `Highlights.docx`: five separate-file highlights for submission, each at most
+  85 characters. `highlights.txt` contains the same wording; `Highlights.pdf`
+  is a separate preview. Highlights are not embedded in the manuscript.
 - `graphical_abstract/`: separate submission artwork.
 - `declarations_tool_input.md`: prepared answers for the declarations tool.
 - `sample/`: supervisor papers used as writing references (local only, not tracked). No prose was copied.
@@ -38,6 +46,13 @@ pdflatex -interaction=nonstopmode main.tex
 
 The build uses the class and bibliography files in this directory. It builds
 only this paper; it does not run experiments or rebuild the thesis.
+
+The manuscript selects Latin Modern Sans (`lmss`) for the class's sans-serif
+tables, captions and running text. Keep the Latin Modern fonts installed:
+otherwise the default EC sans fonts can fall back to bitmap Type 3 fonts,
+which makes tables appear blurry. Body and mathematics fonts remain as supplied
+by the CAS class. The finished PDF should contain no Type 3 fonts (check with
+`pdffonts main.pdf`).
 
 ## Evidence conventions
 
@@ -63,16 +78,17 @@ only this paper; it does not run experiments or rebuild the thesis.
 
 ## Editorial checks
 
-The expanded manuscript has 20 numbered pages, including references and
-appendices, plus a separate highlights page (21 PDF pages total). It uses the
-standard double-column CAS layout, without altered font sizes or line spacing.
+The expanded manuscript was previously built in the standard double-column CAS
+layout; after switching to `cas-sc`, rebuild to refresh the page count and
+`main.pdf`. Highlights are submitted separately. The single-column CAS layout
+uses the class defaults, without altered font sizes or line spacing.
 The source contains six figures, fourteen main-text tables, one appendix table,
 42 cited references and a 227-word abstract. Confirm author details and
 submission declarations before upload. Generate the required declarations-tool
 file and prepare the cover letter and reviewer suggestions. Check the current
 journal author guide for administrative requirements.
 
-The further double-column expansion adds research constructs, corpus composition,
+The further expansion adds research constructs, corpus composition,
 individual timing distributions, diagnostic retrieval-score comparisons, selected
 response-pair analysis and implications for a combined tutor evaluation. It draws
 on the existing code and archived records without rerunning experiments. The
