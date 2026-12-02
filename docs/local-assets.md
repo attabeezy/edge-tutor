@@ -1,7 +1,8 @@
 # `local/` assets: where they live and how to restore them
 
 `local/` is git-ignored. On this machine it keeps only what the Android build
-needs (`local/models/` and `local/MNN/`). Everything else is backed up or can
+needs (`local/models/` and `local/MNN/`), plus `SOCRATIC_TUTOR_PLAN.md`
+(kept local on purpose; also in git history before commit `bf48567`). Everything else is backed up or can
 be fetched again from the sources below.
 
 ## Private backups
@@ -12,6 +13,7 @@ be fetched again from the sources below.
 | Tutor LoRA adapter + eval reports (`local/models/qwen35-tutor-v1/`) | HF `attabeezy/edgetutor-qwen35-tutor-v1-lora` |
 | Teacher LoRA adapter + reports (`local/models/qwen35-teacher-v1/`) | HF `attabeezy/edgetutor-qwen35-teacher-v1-lora` |
 | Demo videos, textbook excerpts, GES curricula, calculus index, thesis PDF | Kaggle `attabeezy/edge-tutor-local` (`edge-tutor-local.tar.xz`) |
+| Thesis methodology `.tex` drafts and editing scripts (from `local/tmp/`) | Kaggle `attabeezy/edge-tutor-local` (`edge-tutor-thesis-drafts.tar.xz`, restores to `local/tmp_drafts/`) |
 
 ```powershell
 hf download attabeezy/edgetutor-qwen35-0.8b-tutor-mnn --local-dir local/models/Qwen3.5-0.8B-Tutor-MNN
